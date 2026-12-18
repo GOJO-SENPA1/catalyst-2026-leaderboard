@@ -6,6 +6,8 @@ The join page (`/join.html` on Netlify, `/join` in the Flask app) collects, per 
 - **Name** (optional) — matched against the original form export to find their team
 - **Team name** (optional, autocompletes from the 102 teams in the form export)
 
+Before inviting, the server checks `GET /users/{login}` exists (GitHub's PUT membership accepts unknown names, so this check is required); unknown accounts get a clear error and are not stored.
+
 Every enrollment is invited to the `catafork` org (they accept at
 `github.com/orgs/catafork/invitation`) and stored in Netlify Blobs.
 

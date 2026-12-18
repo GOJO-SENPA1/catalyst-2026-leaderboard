@@ -72,44 +72,61 @@ export default async (request) => {
     detail = "No GITHUB_TOKEN on the server: the invite is queued for an organiser.";
   } else {
     try {
-      const mres = await gh(`/orgs/${encodeURIComponent(org)}/memberships/${encodeURIComponent(login)}`);
-      if (mres.status === 200) {
-        const m = await mres.json();
-        if (m.state === "active") {
-          status = "already_member";
-          detail = `Already a member of ${org}.`;
-        } else {
-          status = "invited";
-          detail = "Invitation already sent. Check GitHub notifications or email to accept.";
-        }
-      } else if (mres.status === 404) {
-        const put = await gh(`/orgs/${encodeURIComponent(org)}/memberships/${encodeURIComponent(login)}`, {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ role: "member" }),
-        });
-        if (put.ok) {
-          status = "invited";
-          detail = `Invitation sent. Accept it at github.com/orgs/${org}/invitation.`;
-        } else if (put.status === 422) {
-          status = "invited";
-          detail = "GitHub already has a pending invitation for this username.";
-        } else if (put.status === 404) {
-          status = "failed";
-          detail = "GitHub could not find that username. Check the spelling.";
-        } else if (put.status === 403) {
-          status = "failed";
-          detail = "The org could not send the invite (check the token's admin:org scope and org name).";
-        } else {
-          status = "failed";
-          detail = `GitHub said ${put.status}.`;
-        }
-      } else if (mres.status === 403 || mres.status === 429) {
+      // 1. The account must exist. GitHub's PUT membership does not reject unknown names.
+      const ures = await gh(`/users/${encodeURIComponent(login)}`);
+      if (ures.status === 404) {
+        status = "failed";
+        detail = `No GitHub account named "${login}". Check the spelling, then try again.`;
+      } else if (ures.status === 403 || ures.status === 429) {
         status = "failed";
         detail = "GitHub rate limit or token permission problem. Try again in a few minutes.";
-      } else {
+      } else if (!ures.ok) {
         status = "failed";
-        detail = `GitHub said ${mres.status}.`;
+        detail = `GitHub said ${ures.status} while looking up that account.`;
+      } else {
+        const mres = await gh(`/orgs/${encodeURIComponent(org)}/memberships/${encodeURIComponent(login)}`);
+        if (mres.status === 200) {
+          const m = await mres.json();
+          if (m.state === "active") {
+            status = "already_member";
+            detail = `Already a member of ${org}.`;
+          } else {
+            status = "invited";
+            detail = "Invitation already sent. Check GitHub notifications or email to accept.";
+          }
+        } else if (mres.status === 404) {
+          const put = await gh(`/orgs/${encodeURIComponent(org)}/memberships/${encodeURIComponent(login)}`, {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ role: "member" }),
+          });
+          const pj = await put.json().catch(() => ({}));
+          if (put.ok && (pj.state === "pending" || pj.state === "active")) {
+            status = "invited";
+            detail = `Invitation sent. Accept it at github.com/orgs/${org}/invitation.`;
+          } else if (put.status === 422) {
+            status = "invited";
+            detail = "GitHub already has a pending invitation for this username.";
+          } else if (put.status === 403) {
+            status = "failed";
+            detail = "The org could not send the invite (check the token's admin:org scope and org name).";
+          } else if (put.status === 404) {
+            status = "failed";
+            detail = "GitHub could not find that username. Check the spelling.";
+          } else if (put.ok) {
+            status = "failed";
+            detail = "GitHub did not confirm the invitation. Try again in a minute.";
+          } else {
+            status = "failed";
+            detail = `GitHub said ${put.status}.`;
+          }
+        } else if (mres.status === 403 || mres.status === 429) {
+          status = "failed";
+          detail = "GitHub rate limit or token permission problem. Try again in a few minutes.";
+        } else {
+          status = "failed";
+          detail = `GitHub said ${mres.status}.`;
+        }
       }
     } catch (_) {
       status = "failed";
@@ -118,7 +135,8 @@ export default async (request) => {
   }
 
   const row = { login: login.toLowerCase(), display_name: displayName, team, status, detail, at: now };
-  await saveEnrollment(row);
+  // Only real outcomes are stored; failed attempts (typos, missing accounts) stay out of the roster.
+  if (status !== "failed") await saveEnrollment(row);
   return json({ login, status, detail });
 };
 

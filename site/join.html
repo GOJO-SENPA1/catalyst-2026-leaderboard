@@ -93,7 +93,13 @@ fetch("teams.json").then(function (r) { return r.ok ? r.json() : []; }).then(fun
     }).then(function (r) { return r.json().then(function (j) { return {ok: r.ok, j: j}; }); })
       .then(function (res) {
         if (res.j && res.j.error) { show("failed", payload.login, res.j.error); }
-        else { show(res.j.status, res.j.login, res.j.detail); }
+        else {
+          show(res.j.status, res.j.login, res.j.detail);
+          if (res.j.status === "invited" || res.j.status === "already_member") {
+            document.getElementById("login").value = "";
+            document.getElementById("name").value = "";
+          }
+        }
       })
       .catch(function () { show("failed", payload.login, "Network error. Try again, or ask an organiser."); })
       .finally(function () { btn.disabled = false; btn.textContent = "Send my invite"; });

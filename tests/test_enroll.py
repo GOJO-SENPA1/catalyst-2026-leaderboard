@@ -92,3 +92,27 @@ def test_join_page_and_admin_enrollments(cfg, tmp_path, monkeypatch):
     monkeypatch.setenv("ADMIN_PASSWORD", "catalyst")
     r = c.get("/admin/enrollments", headers=auth)
     assert r.status_code == 200 and b"gita-dev" in r.data
+
+
+class FakeGHWithUsers(FakeGH):
+    def __init__(self, existing=True, **kw):
+        super().__init__(**kw)
+        self.existing = existing
+
+    def get_user(self, login):
+        return {"login": login} if self.existing else None
+
+
+def test_unknown_github_account_rejected_before_invite(conn):
+    gh = FakeGHWithUsers(existing=False)
+    res = enroll.enroll(conn, gh, "catafork", "sdafasdfdsaf", "name", "aditya")
+    assert res["status"] == "failed"
+    assert "No GitHub account" in res["detail"]
+    assert gh.invited == []
+
+
+def test_existing_account_still_invited(conn):
+    gh = FakeGHWithUsers(existing=True)
+    res = enroll.enroll(conn, gh, "catafork", "realuser")
+    assert res["status"] == "invited"
+    assert gh.invited == [("catafork", "realuser")]

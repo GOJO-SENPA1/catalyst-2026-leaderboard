@@ -60,15 +60,19 @@ def enroll(conn, gh, org, login, display_name=None, team=None, now=None):
         return {"login": login, "status": status, "detail": detail}
 
     try:
-        membership = gh.org_membership(org, login)
-        state = (membership or {}).get("state")
-        if state == "active":
-            status, detail = "already_member", "Already a member of %s." % org
-        elif state == "pending":
-            status, detail = "invited", "Invitation already sent. Check GitHub notifications or email to accept."
+        # GitHub's PUT membership does not reject unknown names, so check the account exists first.
+        if hasattr(gh, "get_user") and gh.get_user(login) is None:
+            status, detail = "failed", "No GitHub account named \"%s\". Check the spelling, then try again." % login
         else:
-            gh.invite_org(org, login)
-            status, detail = "invited", "Invitation sent. Accept it at github.com/orgs/%s/invitation." % org
+            membership = gh.org_membership(org, login)
+            state = (membership or {}).get("state")
+            if state == "active":
+                status, detail = "already_member", "Already a member of %s." % org
+            elif state == "pending":
+                status, detail = "invited", "Invitation already sent. Check GitHub notifications or email to accept."
+            else:
+                gh.invite_org(org, login)
+                status, detail = "invited", "Invitation sent. Accept it at github.com/orgs/%s/invitation." % org
     except RateLimited:
         status, detail = "failed", "GitHub rate limit. Try again in a few minutes."
     except GitHubError as exc:

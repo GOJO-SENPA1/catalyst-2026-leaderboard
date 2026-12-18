@@ -133,6 +133,10 @@ class GitHub:
             raise
 
     # ---- org membership (join page) ---------------------------------
+    def get_user(self, username):
+        """None when no GitHub account has this login."""
+        return self.get_optional("/users/%s" % username)
+
     def org_membership(self, org, username):
         """None if the user is not a member and has no pending invitation."""
         return self.get_optional("/orgs/%s/memberships/%s" % (org, username))
