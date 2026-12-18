@@ -6,3 +6,4 @@ catalyst.db-*
 .env
 *.log
 .pytest_cache/
+.netlify/

@@ -1,0 +1,67 @@
+name: Refresh public board and deploy to Netlify
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # every 5 minutes; GitHub may delay under load
+  workflow_dispatch:
+
+concurrency:
+  group: netlify-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python deps
+        run: pip install -q -r requirements.txt
+
+      - name: Restore event database from the data branch
+        run: |
+          if git ls-remote --exit-code origin data >/dev/null 2>&1; then
+            git fetch origin data:data
+            git show data:catalyst.db > catalyst.db || true
+          else
+            echo "no data branch yet; starting a fresh database"
+          fi
+
+      - name: Poll org, take checkpoints, score, flag
+        env:
+          GITHUB_TOKEN: ${{ secrets.EVENT_GITHUB_TOKEN }}
+        run: python -m app.worker --once
+
+      - name: Export public board JSON (activity only)
+        run: python scripts/export_site.py --db catalyst.db --out site
+
+      - name: Save database back to the data branch
+        run: |
+          git config user.name "catalyst-bot"
+          git config user.email "catalyst-bot@users.noreply.github.com"
+          if git ls-remote --exit-code origin data >/dev/null 2>&1; then
+            git worktree add /tmp/data data
+          else
+            git worktree add -b data /tmp/data
+          fi
+          cp catalyst.db /tmp/data/catalyst.db
+          cd /tmp/data
+          git add catalyst.db
+          git commit -m "data: refresh $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "no changes"
+          git push origin data
+
+      - name: Deploy site to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          npx --yes netlify-cli@27 deploy --prod \
+            --dir=site --functions=netlify/functions \
+            --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN"

@@ -1,0 +1,9 @@
+{
+  "name": "catalyst-2026-public-site",
+  "private": true,
+  "description": "Public board + join page + join function for Catalyst 2026",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  }
+}

@@ -1,0 +1,59 @@
+/* Public board: dark, one sans family, cream text, one accent, big rows.
+   Read from across a room; looks good on a projector. */
+:root{
+  --bg:#0b1230;
+  --panel:#111a44;
+  --ink:#f3efe2;
+  --muted:#8f9ac2;
+  --line:rgba(243,239,226,.14);
+  --accent:#ffc928;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:'Noto Sans','Segoe UI',system-ui,-apple-system,sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column}
+
+.bar{display:flex;justify-content:space-between;align-items:center;
+  padding:20px 40px;border-bottom:1px solid var(--line)}
+.who{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--muted);font-weight:700}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 0 4px rgba(255,201,40,.18)}
+.clock{font-size:15px;letter-spacing:.08em;color:var(--muted);font-variant-numeric:tabular-nums}
+
+main{flex:1;width:100%;max-width:1400px;margin:0 auto;padding:44px 40px 24px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap}
+.eyebrow{font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:10px}
+h1{font-size:clamp(40px,6vw,76px);line-height:.98;margin:0;font-weight:800;letter-spacing:-.02em}
+.sub{margin:12px 0 0;font-size:18px;color:var(--muted)}
+.right{text-align:right}
+.rank-label{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.updated{margin-top:8px;font-size:14px;color:var(--ink);opacity:.8;font-variant-numeric:tabular-nums}
+
+.board{margin-top:36px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse}
+thead th{text-align:left;font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);font-weight:700;padding:16px 8px 14px}
+th.col-num,td.col-num{text-align:right;font-variant-numeric:tabular-nums}
+th.col-band,td.col-band{text-align:right}
+tbody tr{border-top:1px solid var(--line)}
+tbody tr td{padding:16px 8px;font-size:clamp(20px,2vw,30px);font-weight:600;line-height:1.1}
+tbody tr td.team{font-weight:800;letter-spacing:-.01em}
+tbody tr td.col-num{font-size:clamp(22px,2.2vw,34px)}
+td.col-num small{font-size:15px;color:var(--muted);font-weight:600;margin-left:4px}
+.band{display:inline-block;padding:6px 12px;border:1.5px solid var(--accent);color:var(--accent);
+  border-radius:0;font-size:14px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;
+  white-space:nowrap}
+.band.b1{background:var(--accent);color:var(--bg)}
+tbody tr.updated-row td{animation:pulse .9s ease-out}
+@keyframes pulse{0%{background:rgba(255,201,40,.22)}100%{background:transparent}}
+tr.empty td{color:var(--muted);font-size:18px;padding:30px 8px;font-weight:400}
+
+.foot{display:flex;justify-content:space-between;padding:16px 40px;border-top:1px solid var(--line);
+  font-size:13px;color:var(--muted)}
+
+/* reduced motion: no pulse */
+@media (prefers-reduced-motion: reduce){
+  tbody tr.updated-row td{animation:none}
+  *{scroll-behavior:auto}
+}

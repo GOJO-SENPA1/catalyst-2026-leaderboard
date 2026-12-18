@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalyst 2026 — Live Board</title>
+<link rel="stylesheet" href="board.css">
+</head>
+<body>
+<header class="bar">
+  <div class="who"><span class="dot"></span> Arniko Hack Club</div>
+  <div class="clock" id="clock">--:--</div>
+</header>
+
+<main>
+  <section class="head">
+    <div class="left">
+      <div class="eyebrow">Live build board</div>
+      <h1>Catalyst 2026</h1>
+      <p class="sub">Saptakoshi Party Palace, Biratnagar · 19–20 December 2026 · 9 AM to 9 AM</p>
+    </div>
+    <div class="right">
+      <div class="rank-label">Ranking by observable building activity</div>
+      <div class="updated">Updated <span id="updated">…</span></div>
+    </div>
+  </section>
+
+  <section class="board">
+    <table id="board">
+      <thead>
+        <tr>
+          <th class="col-team">Team</th>
+          <th class="col-num">Commits · last hour</th>
+          <th class="col-num">Checkpoints</th>
+          <th class="col-band">Band</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr class="empty"><td colspan="4">Loading the board…</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Activity only: no scores, no flags, no member data. · <a href="join.html" style="color:inherit">Join the room →</a></span>
+  <span id="refresh-note">Refreshes every 15s</span>
+</footer>
+
+<script>
+window.CATALYST_BOARD = {
+  api: "board.json",
+  refresh: 15,
+  bandLabels: ["Top 10", "11–25", "26–50", "51+"]
+};
+</script>
+<script src="board.js"></script>
+</body>
+</html>

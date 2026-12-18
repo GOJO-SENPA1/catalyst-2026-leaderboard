@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join Catalyst 2026 — GitHub enrollment</title>
+<link rel="stylesheet" href="join.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span> Catalyst 2026 · organized by Arniko Hack Club</div>
+  <div class="where">Saptakoshi Party Palace, Biratnagar · 19–20 December 2026</div>
+</header>
+
+<main>
+  <p class="eyebrow">Participant enrollment</p>
+  <h1>Join the room.</h1>
+  <p class="lede">Enter your GitHub username. We send an invitation to join the
+    <strong id="orgname">catalyst-2026</strong> organization; accept it and you are enrolled.</p>
+
+  <div id="result" class="result" hidden></div>
+
+  <form id="joinform" class="card" autocomplete="off">
+    <label for="login">GitHub username <span>required</span></label>
+    <input id="login" name="login" type="text" inputmode="text" autocomplete="username"
+           autocapitalize="none" spellcheck="false" placeholder="e.g. aayush-dev" required maxlength="39">
+
+    <div class="two">
+      <div>
+        <label for="name">Name <span>optional</span></label>
+        <input id="name" name="name" type="text" placeholder="Your full name" maxlength="120">
+      </div>
+      <div>
+        <label for="team">Team <span>optional</span></label>
+        <input id="team" name="team" type="text" placeholder="Team name, if you have one" maxlength="120">
+      </div>
+    </div>
+
+    <button type="submit" id="send">Send my invite</button>
+    <p class="tiny">No password, no email here. GitHub sends the invitation to your account.</p>
+  </form>
+
+  <ol class="steps">
+    <li><b>Submit your username.</b> We invite you to the catalyst-2026 org.</li>
+    <li><b>Accept the invite.</b> Open your GitHub notifications, or
+      <span class="mono">github.com/orgs/catalyst-2026/invitation</span>.</li>
+    <li><b>You are enrolled.</b> Your team's repo is created at kickoff and you are added to it.</li>
+  </ol>
+</main>
+
+<footer>
+  <span>Catalyst 2026 · Asia/Kathmandu</span>
+  <span class="mono">catalyst-2026 · github.com</span>
+</footer>
+
+<script>
+(function () {
+  var form = document.getElementById("joinform");
+  var result = document.getElementById("result");
+  var btn = document.getElementById("send");
+
+  function show(status, login, detail) {
+    result.hidden = false;
+    result.className = "result " + (
+      status === "invited" || status === "already_member" ? "ok" :
+      status === "pending" ? "warn" : "bad");
+    result.textContent = "";
+    var b = document.createElement("strong");
+    b.textContent = login || "Notice";
+    result.appendChild(b);
+    result.appendChild(document.createTextNode(" — " + detail));
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var payload = {
+      login: document.getElementById("login").value,
+      name: document.getElementById("name").value,
+      team: document.getElementById("team").value
+    };
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+    fetch("/api/join", {
+      method: "POST",
+      headers: {"content-type": "application/json"},
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json().then(function (j) { return {ok: r.ok, j: j}; }); })
+      .then(function (res) {
+        if (res.j && res.j.error) { show("failed", payload.login, res.j.error); }
+        else { show(res.j.status, res.j.login, res.j.detail); }
+      })
+      .catch(function () { show("failed", payload.login, "Network error. Try again, or ask an organiser."); })
+      .finally(function () { btn.disabled = false; btn.textContent = "Send my invite"; });
+  });
+})();
+</script>
+</body>
+</html>

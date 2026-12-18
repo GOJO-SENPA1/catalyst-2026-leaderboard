@@ -1,0 +1,12 @@
+{
+ "generated_at": "2026-12-19T00:00:00Z",
+ "refresh_seconds": 15,
+ "event": {
+  "name": "Catalyst 2026",
+  "venue": "Saptakoshi Party Palace, Biratnagar",
+  "window_start": "2026-12-19T09:00:00+05:45",
+  "window_end": "2026-12-20T09:00:00+05:45"
+ },
+ "as_of": "2026-12-19T00:00:00Z",
+ "teams": []
+}

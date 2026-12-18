@@ -1,0 +1,21 @@
+# Netlify config for the public Catalyst 2026 site (board + join).
+# The Flask app (admin, worker, SQLite) stays on the machine that runs the event;
+# this deploys site/ as a static board and netlify/functions/ for enrollment.
+
+[build]
+  publish = "site"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[[headers]]
+  for = "/board.json"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
