@@ -31,7 +31,7 @@ def start(cfg):
 
 @pytest.fixture()
 def team(conn, cfg, start):
-    tid = ingest.create_team(conn, "Test Team", "team-test", "catalyst-2026/team-test",
+    tid = ingest.create_team(conn, "Test Team", "team-test", "catafork/team-test",
                              kickoff_at=start + timedelta(minutes=10))
     ingest.add_member(conn, tid, "alice", email="alice@example.com")
     ingest.add_member(conn, tid, "bob", email="bob@example.com")

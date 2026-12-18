@@ -6,8 +6,7 @@ The leaderboard expects **one GitHub org** holding one repo per team, all create
 ## 1. Create the org
 
 1. Go to github.com → `+` (top right) → **New organization** → **Free**.
-2. Name it. The config default is `catalyst-2026`. GitHub org names are global: if it is
-   taken, pick another (e.g. `catalyst-2026-np`) and use that name everywhere below.
+2. Name it. This deployment uses **`catafork`** (already created). GitHub org names are global; if you ever change it, update `config.json`, Netlify `GITHUB_ORG`, and the docs.
 3. Finish the wizard. You are the org owner (needed to create repos and add collaborators).
 
 No extra org features are required. A free org is enough for public team repos.
@@ -21,11 +20,11 @@ The template must contain **only** the three things from `template/` in this rep
 cd ~/projects/catalyst-2026-leaderboard
 
 # create an empty public repo in the org
-gh repo create catalyst-2026/team-template --public \
+gh repo create catafork/team-template --public \
   --description "Catalyst 2026 team template"
 
 # push the template/ folder contents into it
-git clone https://github.com/catalyst-2026/team-template.git /tmp/team-template
+git clone https://github.com/catafork/team-template.git /tmp/team-template
 cp -r template/. /tmp/team-template/
 cd /tmp/team-template
 git add -A
@@ -43,8 +42,8 @@ In `config.json`:
 
 ```json
 "event": {
-  "github_org": "catalyst-2026",
-  "template_repo": "catalyst-2026/team-template"
+  "github_org": "catafork",
+  "template_repo": "catafork/team-template"
 }
 ```
 
@@ -67,7 +66,7 @@ Personal access tokens → Tokens (classic)), scopes:
 If the org uses SAML SSO or third-party token restrictions, open the org's
 **Settings → Security** and authorize the token.
 
-**Fine-grained alternative:** resource owner = the org, repositories = All repositories,
+**Fine-grained alternative:** resource owner = the org (catafork), repositories = All repositories,
 permissions: Administration read/write (create repos, add collaborators), Contents
 read/write (`.catalyst.json`), Pull requests read, Issues read, Secret scanning alerts read,
 Organization members read/write (`/join` invites), Metadata read. Org owners may have to
@@ -146,7 +145,7 @@ collaborator (same as before).
 
 ## 8. What kickoff.py does, per team
 
-1. `POST /repos/catalyst-2026/team-template/generate` with `{owner, name: repo_slug, private: false}`.
+1. `POST /repos/catafork/team-template/generate` with `{owner, name: repo_slug, private: false}`.
 2. Rewrites `.catalyst.json` with `team_id` = repo slug.
 3. `PUT /repos/.../collaborators/{login}` for each member in the row, `push` permission.
 4. Inserts the team and members into the DB with `kickoff_at` = the repo's `created_at`

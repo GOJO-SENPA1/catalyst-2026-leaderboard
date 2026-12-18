@@ -164,8 +164,8 @@ Every threshold and weight lives here. `scoring.weights` sum to 100.
 | Key | Default | Meaning |
 |---|---|---|
 | `event.window_start` / `window_end` | 19 Dec 09:00 / 20 Dec 09:00 +05:45 | The event window, in Kathmandu time. Stored as UTC. |
-| `event.github_org` | `catalyst-2026` | The one org every team repo lives in. |
-| `event.template_repo` | `catalyst-2026/team-template` | Template used by `kickoff.py`. |
+| `event.github_org` | `catafork` | The one org every team repo lives in. |
+| `event.template_repo` | `catafork/team-template` | Template used by `kickoff.py`. |
 | `poll.interval_seconds` | `120` | Poller cadence (every 2 minutes). |
 | `poll.max_pages` / `per_page` | 10 / 100 | Commit list pagination limit. |
 | `poll.collect_pulls_issues` / `pulls_issues_every_seconds` | true / 600 | Throttle for PRs, issues and secret-scanning alerts. |
@@ -194,7 +194,7 @@ Every threshold and weight lives here. `scoring.weights` sum to 100.
 ## Kickoff
 
 ```bash
-python kickoff.py --csv teams.csv --org catalyst-2026 --template catalyst-2026/team-template
+python kickoff.py --csv teams.csv --org catafork --template catafork/team-template
 python kickoff.py --csv teams.csv --dry-run     # prints what it would do
 ```
 

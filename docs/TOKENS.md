@@ -3,7 +3,7 @@
 One token does everything: polling the org repos, kickoff (create repos from the template, add
 collaborators, write `.catalyst.json`), secret scanning, and inviting participants via `/api/join`.
 
-The token must come from the **GitHub account that owns the `catalyst-2026` org** (create the org
+The token must come from the **GitHub account that owns the `catafork` org** (create the org
 first: [docs/GITHUB_ORG.md](GITHUB_ORG.md), step 1).
 
 ## 1. Create the token (classic PAT)
@@ -22,7 +22,7 @@ first: [docs/GITHUB_ORG.md](GITHUB_ORG.md), step 1).
 
 ### Fine-grained alternative
 
-Resource owner `catalyst-2026`, Repository access **All repositories**, permissions:
+Resource owner `catafork`, Repository access **All repositories**, permissions:
 - Administration: read and write (create repos, add collaborators)
 - Contents: read and write (`.catalyst.json`)
 - Pull requests: read
@@ -42,7 +42,7 @@ What the script does:
 
 1. Writes `GITHUB_TOKEN=...` to `.env` (`chmod 600`, gitignored). `app/config.py` now loads `.env`
    automatically, so `kickoff.py`, `python -m app` and `python -m app.worker` all pick it up.
-2. Sets `GITHUB_TOKEN` (and `GITHUB_ORG=catalyst-2026`) on the Netlify site so the deployed
+2. Sets `GITHUB_TOKEN` (and `GITHUB_ORG=catafork`) on the Netlify site so the deployed
    `/api/join` function sends real org invites.
 3. Adds the GitHub Actions secrets `EVENT_GITHUB_TOKEN` (the PAT) and `NETLIFY_SITE_ID`.
 4. Re-deploys the Netlify site so the function sees the new env.
@@ -56,7 +56,7 @@ Still manual (one value): add the Netlify **personal access token** as a reposit
 
 ## 3. Remaining one-time steps (all in the org)
 
-1. Create org `catalyst-2026` and the template repo (docs/GITHUB_ORG.md).
+1. Create org `catafork` and the template repo (docs/GITHUB_ORG.md).
 2. Dry-run then run kickoff:
    ```bash
    python kickoff.py --csv teams.csv --dry-run

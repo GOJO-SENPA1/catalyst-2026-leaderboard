@@ -59,7 +59,7 @@ export default async (request) => {
   if (!login) {
     return json({ error: "Enter a GitHub username (letters, numbers and single hyphens, up to 39 chars)." }, 400);
   }
-  const org = process.env.GITHUB_ORG || "catalyst-2026";
+  const org = process.env.GITHUB_ORG || "catafork";
   const displayName = String(payload.name || "").trim().slice(0, 120) || null;
   const team = String(payload.team || "").trim().slice(0, 120) || null;
   const token = process.env.GITHUB_TOKEN || "";

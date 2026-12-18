@@ -32,7 +32,7 @@ echo "1/4 wrote GITHUB_TOKEN to .env (gitignored)"
 # 2. Netlify function env (requires: npx netlify-cli login, and this folder linked)
 NETLIFY="npx --yes netlify-cli@27"
 $NETLIFY env:set GITHUB_TOKEN "$TOKEN" >/dev/null && echo "2/4 set GITHUB_TOKEN on Netlify"
-$NETLIFY env:set GITHUB_ORG "${GITHUB_ORG:-catalyst-2026}" >/dev/null && echo "   set GITHUB_ORG on Netlify"
+$NETLIFY env:set GITHUB_ORG "${GITHUB_ORG:-catafork}" >/dev/null && echo "   set GITHUB_ORG on Netlify"
 
 # 3. GitHub Actions secret for the refresh workflow
 REPO=$(git remote get-url origin | sed -E 's#.*github\.com[:/]([^/]+/[^.]+)(\.git)?#\1#')

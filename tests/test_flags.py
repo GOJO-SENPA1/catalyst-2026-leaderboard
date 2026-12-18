@@ -6,7 +6,7 @@ from conftest import add_commit, text_files
 
 def mk_team(conn, cfg, start, name="Team", slug=None, members=("alice", "bob"), **fields):
     slug = slug or "team-" + name.lower().replace(" ", "-")
-    tid = ingest.create_team(conn, name, slug, fields.pop("repo_full_name", f"catalyst-2026/{slug}"),
+    tid = ingest.create_team(conn, name, slug, fields.pop("repo_full_name", f"catafork/{slug}"),
                              kickoff_at=fields.pop("kickoff_at", start + timedelta(minutes=10)))
     for m in members:
         ingest.add_member(conn, tid, m, email=f"{m}@example.com")
@@ -41,7 +41,7 @@ def test_flag_repo_not_created_by_us(conn, cfg, start):
 def test_flag_fork_of_team_repo(conn, cfg, start):
     a = mk_team(conn, cfg, start, name="Original", slug="team-original", tree_sha="tree-orig")
     b = mk_team(conn, cfg, start, name="Copy", slug="team-copy", repo_fork=1,
-                repo_parent="catalyst-2026/team-original", tree_sha="tree-orig")
+                repo_parent="catafork/team-original", tree_sha="tree-orig")
     add_commit(conn, a, start + timedelta(hours=1), "alice")
     add_commit(conn, b, start + timedelta(hours=1), "alice")
     now = start + timedelta(hours=2)

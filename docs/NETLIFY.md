@@ -20,7 +20,7 @@ The public site (`site/` + `netlify/functions/`) is separate from the Flask app:
 3. Set runtime env for the join function (Netlify dashboard → Site → Environment variables, or CLI):
    ```bash
    npx netlify-cli@27 env:set GITHUB_TOKEN=ghp_...   # admin:org + repo
-   npx netlify-cli@27 env:set GITHUB_ORG=catalyst-2026
+   npx netlify-cli@27 env:set GITHUB_ORG=catafork
    ```
    Without `GITHUB_TOKEN` the join page answers `pending` (queued for an organiser).
 4. Repository secrets for the auto-refresh workflow:
