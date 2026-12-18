@@ -33,7 +33,7 @@
           <th class="col-team"><span>Team</span><small>ranked by building activity</small></th>
           <th class="col-spark"><span>Activity · 24 h</span><small>commits per half hour</small></th>
           <th class="col-num"><span>Commits</span><small>last 5 min</small></th>
-          <th class="col-cp"><span>Checkpoints</span><small>17:00 · 23:00 · 06:00 · 10:00</small></th>
+          <th class="col-cp"><span>Checkpoints</span><small>17:00 · 23:00 · 06:00 · 09:00</small></th>
           <th class="col-band"><span>Band</span><small>Top 1–10 by position</small></th>
         </tr>
       </thead>
@@ -46,7 +46,11 @@
 
 <footer class="foot">
   <span class="note">Activity only: no scores, no flags, no member data.</span>
-  <a class="join" href="join.html">Join the room →</a>
+  <span class="foot-actions">
+    <a class="live" href="/live">Live code time →</a>
+    <a class="join" href="join.html">Join the room →</a>
+  </span>
+  <a class="meta" href="rulebook.pdf" target="_blank" rel="noopener">Rulebook (PDF)</a>
   <span class="meta" id="refresh-note">Refreshes every 15s</span>
 </footer>
 
@@ -55,7 +59,7 @@ window.CATALYST_BOARD = {
   api: "board.json",
   refresh: 15,
   bandLabels: ["Top 10", "11–25", "26–50", "51+"],
-  checkpointLabels: ["17:00", "23:00", "06:00", "10:00"]
+  checkpointLabels: ["17:00", "23:00", "06:00", "09:00"]
 };
 </script>
 <script src="board.js"></script>

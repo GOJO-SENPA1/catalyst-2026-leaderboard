@@ -435,6 +435,7 @@ test("admin: allowlist gate, rename, merge, delete, hide/unhide, HTML escaping",
     assert.equal(del.status, 303);
     assert.equal(get(t.app.db, "SELECT team_id FROM users WHERE id = ?", p2).team_id, null);
     assert.ok(get(t.app.db, "SELECT deleted_at FROM teams WHERE id = ?", teamC).deleted_at);
+    assert.ok(get(t.app.db, "SELECT name FROM retired_team_names WHERE name = 'Team C' COLLATE NOCASE"));
 
     // Hide / unhide participant via admin.
     const hide = await postAdmin(`/admin/users/${p1}/hide`, { hidden: "1" });

@@ -28,8 +28,8 @@ number out.
 |---|---|---|---|---|
 | A. Commit rhythm | 30 | commits per repo: `commit.author.date` → `commits.author_date` | `score.compute_rhythm` | `scoring.rhythm.*` |
 | B. Teamwork balance | 20 | `commits.author_login` × `team_members.github_login` | `score.compute_teamwork` | `scoring.teamwork.meaningful_share` |
-| C. Checkpoint progress | 30 | snapshots at 17:00/23:00/06:00/10:00 NPT → `checkpoints.files`, `checkpoints.lines` | `score.compute_checkpoints` | `scoring.checkpoints.*` |
-| D. MVP → final consistency | 20 | `checkpoint_files.content` at cp0 (17:00) vs cp3 (10:00) | `score.compute_consistency`, `mvp_file_diff` | `scoring.consistency.*` |
+| C. Checkpoint progress | 30 | snapshots at 17:00/23:00/06:00/09:00 NPT → `checkpoints.files`, `checkpoints.lines` | `score.compute_checkpoints` | `scoring.checkpoints.*` |
+| D. MVP → final consistency | 20 | `checkpoint_files.content` at cp0 (17:00) vs cp3 (09:00) | `score.compute_consistency`, `mvp_file_diff` | `scoring.consistency.*` |
 | Flags | 0 | all of the above | `app/flags.py` | `flags.*` |
 
 Weights live in `config.json → scoring.weights` and sum to 100.
@@ -82,7 +82,7 @@ per-account shares and the meaningful member list.
 
 ## C. Checkpoint progress — 30 points
 
-Real data: a snapshot per team at **17:00, 23:00, 06:00, 10:00 NPT**. Each snapshot is built from
+Real data: a snapshot per team at **17:00, 23:00, 06:00, 09:00 NPT**. Each snapshot is built from
 the repo tree at the head commit known at that time: every text file is fetched
 (`/git/trees/{sha}?recursive=1` + `/git/blobs/{sha}`), stored in `checkpoint_files`, and counted.
 
@@ -96,7 +96,7 @@ the repo tree at the head commit known at that time: every text file is fetched
 ## D. MVP → final consistency — 20 points
 
 Real data: `checkpoint_files.content` at checkpoint 0 (17:00, the MVP cut) vs checkpoint 3
-(10:00, final). No network needed: contents are stored.
+(09:00, final). No network needed: contents are stored.
 
 - `file_overlap` = MVP files that still exist at final ÷ MVP files.
 - `line_overlap` = MVP lines still present at final (difflib `SequenceMatcher` matching blocks) ÷ MVP lines.

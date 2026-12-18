@@ -13,6 +13,7 @@ from . import checkpoints as cp_mod
 from . import config
 from . import db
 from . import flags as flags_mod
+from . import forkwatch_bridge
 from . import score as score_mod
 from .ingest import Poller
 from .github import GitHub, RateLimited
@@ -35,6 +36,9 @@ def run_cycle(conn, cfg, gh=None, now=None):
     scores = score_mod.score_all(conn, cfg, now=now)
     out["scores"] = len(scores)
     out["flags"] = flags_mod.evaluate_all(conn, cfg, now=now)
+    fw = forkwatch_bridge.maybe_run(conn, cfg, now=now)
+    if fw is not None:
+        out["forkwatch"] = fw
     return out
 
 

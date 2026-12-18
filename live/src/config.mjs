@@ -139,6 +139,12 @@ export function loadConfig({ env = process.env, loadFiles = true } = {}) {
   }
 
   const dataDir = path.resolve(env.DATA_DIR || path.join(LIVE_DIR, "data"));
+  const teamSeedFileRaw = (env.TEAM_SEED_FILE || "").trim();
+  const teamSeedFile = teamSeedFileRaw
+    ? (path.isAbsolute(teamSeedFileRaw) ? teamSeedFileRaw : path.resolve(LIVE_DIR, teamSeedFileRaw))
+    : "";
+  const teamSeedUrl = (env.TEAM_SEED_URL || "").trim();
+  const teamSeedIntervalMs = parsePositiveInt(env.TEAM_SEED_INTERVAL_MS, 60 * 60 * 1000);
   const wakatimeClientId = (env.WAKATIME_CLIENT_ID || "").trim();
   const wakatimeClientSecret = (env.WAKATIME_CLIENT_SECRET || "").trim();
   const tokenEncryptionKey = (env.TOKEN_ENCRYPTION_KEY || "").trim();
@@ -157,6 +163,9 @@ export function loadConfig({ env = process.env, loadFiles = true } = {}) {
     publicOrigin,
     dataDir,
     dbPath: env.DB_PATH ? path.resolve(env.DB_PATH) : path.join(dataDir, "live.db"),
+    teamSeedFile,
+    teamSeedUrl,
+    teamSeedIntervalMs,
     mock,
     runSync: parseBool(env.RUN_SYNC, true),
     event: {

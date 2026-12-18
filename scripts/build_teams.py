@@ -13,14 +13,15 @@ Rules:
     an unknown typed name creates that team (never dropped).
   - no team typed, but display name matches a directory member name exactly:
     assigned to that member's team (only when unambiguous).
-  - still no team: a solo team "Solo <login>" (everyone is enrolled).
+  - still no team: goes to the "singles" list for organisers to match (Rulebook 2:
+    teams are 2 to 4 people; there is no solo entry). Nobody is silently dropped.
   - participants with failed invite status are ignored; pending/invited/member kept.
-  - entries over the size limit are kept and reported (not silently cut).
+  - entries outside the size band (<2 or >4) are kept and reported (not silently cut).
 
 Outputs:
   - teams.csv      team,members,repo_slug   (feed directly to kickoff.py)
   - site/teams.json  team names only        (datalist for the join page)
-  - a JSON report (stdout) listing unmatched names, solo placements, gaps in
+  - a JSON report (stdout) listing unmatched names, singles to match, size warnings, gaps in
     directory teams (confirmed members without an enrolled GitHub account).
 """
 import argparse
@@ -119,9 +120,9 @@ def build(directory, enrollments):
 
     grouped = {}   # team key -> list of logins
     team_obj = {}  # team key -> display name
-    report = {"enrollments": len(valid), "teams": 0, "no_team_solo": [], "matched_by_name": [],
-              "unknown_team": [], "ambiguous_name": [], "oversized": [], "directory_gaps": [],
-              "failed_ignored": []}
+    report = {"enrollments": len(valid), "teams": 0, "singles": [], "matched_by_name": [],
+              "unknown_team": [], "ambiguous_name": [], "oversized": [], "undersized": [],
+              "directory_gaps": [], "failed_ignored": []}
 
     for e in enrollments:
         if (e.get("status") or "").lower() not in VALID_STATUS and (e.get("login") or "").strip():
@@ -148,10 +149,9 @@ def build(directory, enrollments):
                 report["ambiguous_name"].append({"login": login, "name": display_name,
                                                  "teams": [c["name"] for c in cands]})
         if team is None:
-            key = "solo:" + login
-            team_obj[key] = "Solo " + login
-            grouped.setdefault(key, []).append(login)
-            report["no_team_solo"].append({"login": login, "name": display_name})
+            # Rulebook 2: no solo entry. Organisers match registered singles into a team.
+            report["singles"].append({"login": login, "name": display_name})
+            continue
         else:
             team_obj[team["key"]] = team["name"]
             grouped.setdefault(team["key"], []).append(login)
@@ -160,6 +160,9 @@ def build(directory, enrollments):
         if len(names) > MAX_TEAM:
             report["oversized"].append({"team": team_obj[key], "members": len(names),
                                         "limit": MAX_TEAM})
+        elif len(names) < 2:
+            report["undersized"].append({"team": team_obj[key], "members": len(names),
+                                         "needs": "2–4 per rulebook"})
     enrolled_team_keys = set(grouped)
     for t in directory:
         if t["key"] not in enrolled_team_keys and not t.get("new"):
@@ -173,7 +176,7 @@ def build(directory, enrollments):
         rows.append({"team": name, "members": sorted(grouped[key]),
                      "repo_slug": slug_for(name, used)})
     report["teams"] = len(rows)
-    return rows, report, [t["name"] for t in directory] + [v for k, v in team_obj.items() if k.startswith("solo:")]
+    return rows, report, [t["name"] for t in directory]
 
 
 def main(argv=None):
@@ -194,15 +197,17 @@ def main(argv=None):
         w.writerow(["team", "members", "repo_slug"])
         for r in rows:
             w.writerow([r["team"], ";".join(r["members"]), r["repo_slug"]])
-    public = sorted({n for n in names if n and not n.startswith("Solo ")}, key=str.casefold)
+    public = sorted({n for n in names if n}, key=str.casefold)
     os.makedirs(os.path.dirname(args.public_teams), exist_ok=True)
     with open(args.public_teams, "w", encoding="utf-8") as f:
         json.dump(public, f, ensure_ascii=False, indent=1)
 
     print("wrote %s: %d teams, %d enrolled GitHub users" % (args.out, len(rows), report["enrollments"]))
     print("wrote %s: %d team names" % (args.public_teams, len(public)))
-    if report["no_team_solo"]:
-        print("solo (no team given): %s" % ", ".join(x["login"] for x in report["no_team_solo"]))
+    if report["singles"]:
+        print("singles to match into teams (no team given): %s" % ", ".join(x["login"] for x in report["singles"]))
+    if report["undersized"]:
+        print("WARNING teams with fewer than 2 members: %s" % report["undersized"])
     if report["unknown_team"]:
         print("new teams typed by participants: %s" % ", ".join(x["typed"] for x in report["unknown_team"]))
     if report["oversized"]:

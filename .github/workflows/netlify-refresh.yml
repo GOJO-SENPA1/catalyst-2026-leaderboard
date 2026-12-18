@@ -34,7 +34,16 @@ jobs:
             echo "no data branch yet; starting a fresh database"
           fi
 
-      - name: Poll org, take checkpoints, score, flag
+      - name: Restore ForkWatch mirror and state cache
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: .forkwatch
+          key: forkwatch-${{ github.run_id }}
+          restore-keys: |
+            forkwatch-
+
+      - name: Poll org, take checkpoints, score, flag, ForkWatch audit
         env:
           GITHUB_TOKEN: ${{ secrets.EVENT_GITHUB_TOKEN }}
         run: python -m app.worker --once

@@ -37,7 +37,7 @@
         "2026-12-19T17:00:00+05:45",
         "2026-12-19T23:00:00+05:45",
         "2026-12-20T06:00:00+05:45",
-        "2026-12-20T10:00:00+05:45"
+        "2026-12-20T09:00:00+05:45"
       ],
       "min_increment_abs": 10,
       "min_increment_share": 0.01
@@ -82,7 +82,17 @@
         "name": "generic_secret",
         "regex": "(?i)(api[_-]?key|secret|token|password)\\s*[:=]\\s*[\"'][A-Za-z0-9_\\-]{16,}[\"']"
       }
-    ]
+    ],
+    "dawn_at": "2026-12-20T06:00:00+05:45",
+    "carried_by_one": {
+      "share": 0.9,
+      "min_commits": 8
+    },
+    "commit_farming": {
+      "empty_min": 5,
+      "burst_commits": 20,
+      "burst_minutes": 10
+    }
   },
   "checkpoint_analysis": {
     "run_check": "auto",
@@ -96,6 +106,24 @@
       50
     ],
     "recent_window_minutes": 5
+  },
+  "forkwatch": {
+    "enabled": true,
+    "interval_seconds": 300,
+    "teams_per_run": 24,
+    "min_severity": "medium",
+    "ignore_rules": [
+      "SENSITIVE_PATH_CHANGED",
+      "LOCAL_BRANCH_UNIQUE_COMMITS",
+      "FORK_UNIQUE_COMMITS",
+      "WF_YAML_PARSE_ERROR",
+      "WF_TOO_LARGE_TO_AUDIT",
+      "PATCH_TOO_LARGE_TO_SCAN",
+      "REF_UPDATE_UNVERIFIABLE"
+    ],
+    "git_timeout_seconds": 180,
+    "clone_base_url": "https://github.com",
+    "dir": ".forkwatch"
   },
   "admin": {
     "require_two_judges": true

@@ -14,6 +14,8 @@ Arniko Hack Club at Saptakoshi Party Palace, Biratnagar, Nepal.
 **Public site:** https://catalyst-2026-320.netlify.app (static board) · join link
 https://catalyst-2026-320.netlify.app/join.html · deploy notes in [docs/NETLIFY.md](docs/NETLIFY.md).
 
+**Rulebook:** [docs/Catalyst_2026_Rulebook.pdf](docs/Catalyst_2026_Rulebook.pdf) (also served at https://catalyst-2026-320.netlify.app/rulebook.pdf).
+
 ## Quickstart (one command)
 
 ```bash
@@ -44,11 +46,16 @@ leaderboard powered by WakaTime (OAuth, durations clipped to the event window, p
 breakdown, Now coding panel, teams, SSE with polling fallback, self-service settings, admin).
 
 - It runs on its **own always-on host** with a persistent disk; the static Netlify site stays as-is.
-- Event window/timezone come from this repo's `config.json`.
+- Event window/timezone come from this repo's `config.json`; the team picker syncs the
+  leaderboard's public `site/teams.json` roster.
+- The site is already wired: footer `Live code time →` links `/live`, and
+  `netlify/functions/live.mjs` redirects `/live` to `process.env.LIVE_URL` (a friendly holding
+  page if unset). Set the target once the Node host exists:
+  `node live/scripts/link-site.mjs https://<node-host>` (writes `LIVE_URL` to the Netlify
+  site via API, or prints the env value to paste).
 - Setup, env vars, WakaTime callback registration, Docker and the operator runbook: [live/README.md](live/README.md).
 - Local demo without WakaTime: `cd live && npm run dev` → http://localhost:3000/live
-- Once the Node host exists: `node live/scripts/link-site.mjs https://<node-host>` adds the
-  `Live code time →` link to `site/index.html` and the Netlify `/live` 302 redirect.
+- Full end-to-end walkthrough of every component and data flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Environment variables
 
@@ -70,7 +77,7 @@ GitHub org, template repo, event window, weights and every threshold live in `co
 1. `export GITHUB_TOKEN=… ADMIN_PASSWORD=…` then `./run.sh`. Confirm http://HOST:8080/ loads on the projector.
 2. Admin → Teams: last poll banner is green. If red, check the token and run `python -m app.worker --once`.
 3. `tail -f` the server log; each worker cycle prints `cycle: {…}`. Errors never kill the loop.
-4. Checkpoints fire automatically at 17:00, 23:00, 06:00 and 10:00 NPT. Verify them on any team page.
+4. Checkpoints fire automatically at 17:00, 23:00, 06:00 and 09:00 NPT. Verify them on any team page.
 5. If wifi drops: the poller retries, and the gap shows in Admin → Poll log. Gaps are never scored as inactivity.
 6. Share the join link (`http://HOST:8080/join`); check Admin → Enrollments for rows stuck pending/failed.
 7. Judges: open a team, read the flag and its evidence. Two different judge ids must `Confirm` before a DQ.
@@ -90,7 +97,7 @@ GitHub org, template repo, event window, weights and every threshold live in `co
    before and are no longer on the branch. All GETs use ETag revalidation, back off on
    403/429, and log every poll in `poll_log`. Ingestion is idempotent on `(team, sha)`.
 3. **Checkpoints** (`app/checkpoints.py`) snapshot each repo at four fixed times: 17:00, 23:00,
-   06:00 and 10:00 NPT (the last is after the window, the final state). Each stores files, lines,
+   06:00 and 09:00 NPT (the last is the launch gate / repo freeze). Each stores files, lines,
    directories and file contents for text files; and a cheap run check.
 4. **Scores** (`app/score.py`, 0–100) and **flags** (`app/flags.py`) are recomputed after every
    cycle. Scores are pure functions of stored rows: recomputing the same data gives the same numbers.
@@ -130,7 +137,7 @@ least `max(10, 1% of final size)`. `score = 30 × meaningful_increments / 4`. Mi
 
 ### D. MVP-to-final consistency — 20 points
 
-Compares the 17:00 snapshot (MVP cut) with the final 10:00 snapshot.
+Compares the 17:00 snapshot (MVP cut) with the final 09:00 snapshot.
 - `file_overlap` = files present at 17:00 that still exist at final.
 - `line_overlap` = lines written at 17:00 that still appear in the final file (difflib matching blocks).
 - `persist = 0.5 × file_overlap + 0.5 × line_overlap`; `score = 20 × persist`.
@@ -158,9 +165,30 @@ one-line plain-English explanation, every judge action with timestamp.
 | `non_team_pusher` | warn | commit author account is not on the roster |
 | `committed_secrets` | serious | diff matches a key/token pattern, or GitHub secret scanning raised an alert; says **rotate**, not just delete |
 | `inactive_member` | info | rostered member has zero commits at the 23:00 checkpoint |
+| `inactive_member_dawn` | warn | same member still has zero commits at the 06:00 dawn review (Rulebook 22: DQ possible after two judges) |
+| `team_carried_by_one` | warn | one member made ≥90% of ≥8 commits (Rulebook 21) |
+| `commit_farming` | warn | ≥5 empty commits, or ≥20 commits within 10 minutes (Rulebook 17) |
 
 Honest caveat, printed in the admin UI: **copy-pasting someone else's code into a fresh repo
 cannot be proven automatically.** That stays a judge call. The tool does not pretend otherwise.
+
+### Deep audit flags (ForkWatch)
+
+The worker also runs **ForkWatch** (vendored in `forkwatch/`, from
+`https://github.com/vessel-69/git-checker`) against team repositories on a rotating schedule.
+Its findings become ordinary advisory flags named `forkwatch_<rule_id>` in the same `flags`
+table, so they show on the team page with evidence and the two-judge confirm/ignore actions.
+Coverage: richer secret formats, risky code (`curl | bash`, base64-to-shell, secret exfil),
+GitHub Actions workflow risks (`pull_request_target`, untrusted interpolation, unpinned
+actions, write-all, self-hosted runners) and an independent exact history-rewrite check.
+Flag severity maps critical/high → `serious`, medium → `warn`, low/info → `info`; secret
+evidence is redacted by ForkWatch and raw values are never stored.
+
+Cadence, selection, severity threshold and ignored noise rules live in
+`config.json → forkwatch` (`interval_seconds`, `teams_per_run`, `min_severity`,
+`ignore_rules`). Mirrors, ForkWatch state DB and reports live under gitignored `.forkwatch/`
+(cached between GitHub Actions runs). Full details and manual run commands:
+[docs/FORKWATCH.md](docs/FORKWATCH.md).
 
 ## Checkpoints, and "does it still run"
 
@@ -188,7 +216,7 @@ Every threshold and weight lives here. `scoring.weights` sum to 100.
 | `scoring.rhythm.early_full_buckets` | `3` | Early buckets needed for full early bonus. |
 | `scoring.rhythm.steady_share` | `0.8` | Share of the 30 points on coverage; rest on early bonus. |
 | `scoring.teamwork.meaningful_share` | `0.15` | A member's share counts as meaningful from 15%. |
-| `scoring.checkpoints.at` | 17:00, 23:00, 06:00, 10:00 +05:45 | The four snapshot times (last is after the window). |
+| `scoring.checkpoints.at` | 17:00, 23:00, 06:00, 09:00 +05:45 | The four snapshot times (last is the launch gate). |
 | `scoring.checkpoints.min_increment_abs` / `min_increment_share` | 10 / 0.01 | An increment is meaningful if ≥ 10 units or 1% of final size. |
 | `scoring.consistency.mvp_checkpoint` / `final_checkpoint` | 0 / 3 | Which snapshots are MVP and final. |
 | `scoring.consistency.vanish_threshold` | `0.10` | Persist below 10% = MVP vanished → 0. |
@@ -202,6 +230,11 @@ Every threshold and weight lives here. `scoring.weights` sum to 100.
 | `checkpoint_analysis.run_timeout_seconds` | `120` | Run-check timeout. |
 | `board.refresh_seconds` | `15` | Board auto-refresh without a page reload. |
 | `board.rank_bands` | `[10, 25, 50]` | Rank band edges: Top 10, 11–25, 26–50, 51+. |
+| `forkwatch.enabled` | `true` in repo config | Run the ForkWatch deep audit from the worker. |
+| `forkwatch.interval_seconds` / `teams_per_run` | `300` / `24` | Audit cadence and round-robin batch size. |
+| `forkwatch.min_severity` | `medium` | Minimum ForkWatch severity to emit a flag. |
+| `forkwatch.ignore_rules` | noise rules | ForkWatch rule IDs skipped (e.g. `SENSITIVE_PATH_CHANGED`). |
+| `forkwatch.dir` | `.forkwatch` | Mirrors, state DB, runtime config and reports (gitignored). |
 | `admin.require_two_judges` | true | Two distinct judge ids to confirm a flag. |
 
 ## Kickoff
@@ -235,11 +268,13 @@ no MVP, vanished MVP), commits, four checkpoints each, then scores and flags. De
 python -m pytest -q
 ```
 
-24 tests: idempotent ingestion and polling, history rewrite detection, each of the eight flags
+44 tests: idempotent ingestion and polling, history rewrite detection, each of the eight flags
 firing on a synthetic case (and a clean team firing none), fork-of-team vs fork-of-outside,
 secret-scanning alerts, the two-judge flag workflow, score components (spread vs dump, solo
-midpoint, skew, checkpoints, consistency cases, per-file MVP diff), and score stability when
-the same data is re-processed.
+midpoint, skew, checkpoints, consistency cases, per-file MVP diff), score stability when the
+same data is re-processed, the ForkWatch bridge (finding-to-flag mapping with redaction,
+history rewrite across audits, interval/rotation/error isolation, worker hook), and the
+site/live wiring (`/live` link, Netlify redirect function, Docker roster bake-in).
 
 ## Exports
 
@@ -258,6 +293,10 @@ docs/SCORING.md      how every point is calculated + GitHub-to-DB data map
 docs/GITHUB_ORG.md   creating the org, template repo, token, smoke test
 docs/TOKENS.md       creating the real PAT and installing it everywhere
 docs/ENROLLMENT.md   join page -> auto teams -> kickoff pipeline
+docs/FORKWATCH.md    ForkWatch deep-audit bridge: rules, config, manual runs, limits
+docs/ARCHITECTURE.md how the board, ForkWatch, live WakaTime service and Netlify fit together
+forkwatch/           vendored ForkWatch scanner (from vessel-69/git-checker)
+netlify/functions/live.mjs  /live -> LIVE_URL redirect (with holding page when unset)
 app/
   config.py          clock (CATALYST_NOW), timezone helpers, config loading
   db.py, schema.sql  SQLite schema and helpers
@@ -266,8 +305,9 @@ app/
   checkpoints.py     snapshots at four times + run check
   score.py           the four score components
   flags.py           the eight fair-play rules + judge workflow
+  forkwatch_bridge.py  ForkWatch audits -> advisory forkwatch_* flags
   enroll.py          /join: invite a GitHub username to the org, track enrollment
-  worker.py          background loop: poll -> checkpoints -> scores -> flags
+  worker.py          background loop: poll -> checkpoints -> scores -> flags -> ForkWatch
   views.py           public board, API, admin, overrides, CSV exports
   templates/, static/
 tests/

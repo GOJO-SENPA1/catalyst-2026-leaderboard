@@ -8,7 +8,7 @@
   var clockEl = document.getElementById("clock");
   var fillEl = document.getElementById("progressFill");
   var progressTextEl = document.getElementById("progressText");
-  var CP_LABELS = cfg.checkpointLabels || ["17:00", "23:00", "06:00", "10:00"];
+  var CP_LABELS = cfg.checkpointLabels || ["17:00", "23:00", "06:00", "09:00"];
   var lastSnapshot = {};
   var baseMs = null, baseAt = 0;
   var kathmandu = new Intl.DateTimeFormat("en-GB", {

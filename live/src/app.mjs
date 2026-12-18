@@ -44,6 +44,7 @@ import { SseHub } from "./sse.mjs";
 import { WakaTimeClient } from "./wakatime.mjs";
 import { SyncService } from "./sync.mjs";
 import { seedMock, startMockHeartbeats } from "./mock.mjs";
+import { syncRosterFile, syncRosterUrl } from "./roster.mjs";
 
 const PUBLIC_DIR = path.join(LIVE_DIR, "public");
 const MAX_TEAM_NAME = 40;
@@ -133,6 +134,22 @@ export function createApp(overrides = {}) {
   }, 5000);
   if (activeDecayTimer.unref) activeDecayTimer.unref();
   timers.push(activeDecayTimer);
+
+  // Team picker roster from the main Catalyst leaderboard (team names only).
+  if (cfg.teamSeedFile) {
+    syncRosterFile(db, cfg.teamSeedFile, logger);
+  }
+  if (cfg.teamSeedUrl) {
+    const runRosterSync = () => {
+      syncRosterUrl(db, cfg.teamSeedUrl, { logger }).catch((err) => {
+        logger.warn?.(`team roster sync failed: ${err.message}`);
+      });
+    };
+    runRosterSync();
+    const rosterTimer = setInterval(runRosterSync, Math.max(60_000, cfg.teamSeedIntervalMs));
+    if (rosterTimer.unref) rosterTimer.unref();
+    timers.push(rosterTimer);
+  }
 
   // ---- small route helpers --------------------------------------------
   const freshUser = (session) => get(db, "SELECT * FROM users WHERE id = ?", session.id);
@@ -526,6 +543,12 @@ export function createApp(overrides = {}) {
         run(db, "UPDATE users SET team_id = ? WHERE team_id = ?", targetId, sourceId);
         run(
           db,
+          "INSERT INTO retired_team_names (name, retired_at) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET retired_at = excluded.retired_at",
+          source.name,
+          nowIso(nowMs),
+        );
+        run(
+          db,
           "UPDATE teams SET deleted_at = ?, merged_into_id = ?, name = ? WHERE id = ?",
           nowIso(nowMs),
           targetId,
@@ -551,6 +574,12 @@ export function createApp(overrides = {}) {
       }
       transaction(db, () => {
         run(db, "UPDATE users SET team_id = NULL WHERE team_id = ?", teamId);
+        run(
+          db,
+          "INSERT INTO retired_team_names (name, retired_at) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET retired_at = excluded.retired_at",
+          team.name,
+          nowIso(nowMs),
+        );
         run(db, "UPDATE teams SET deleted_at = ?, name = ? WHERE id = ?", nowIso(nowMs), retireTeamName(db, team), teamId);
       });
       pushSnapshot();

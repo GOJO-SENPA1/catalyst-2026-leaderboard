@@ -1,5 +1,7 @@
 # Catalyst 2026 — Live coding-time leaderboard (`/live`)
 
+> Rulebook: [docs/Catalyst_2026_Rulebook.pdf](../docs/Catalyst_2026_Rulebook.pdf). "KittyTime" in the rulebook refers to this live code-time board; the commit-based leaderboard stays separate.
+
 A small, dependency-free Node service that adds a public live board to the existing
 Catalyst 2026 site. Participants sign in with **WakaTime**, pick a display name and team,
 and the board shows code time **clipped to the event window**, per-editor splits, and who
@@ -15,16 +17,21 @@ is **coding right now**.
   only `read_summaries` + `read_heartbeats` (no email, no write).
 
 ```
-https://catalyst-2026-320.netlify.app/      (existing static board, unchanged)
-        |  "Live code time ->" link
+https://catalyst-2026-320.netlify.app/      (existing static board)
+        |  footer link "Live code time ->" (/live)
         v
-https://<node-host>/live                   (this service; Netlify 302 /live -> node /live)
+Netlify function /live (netlify/functions/live.mjs)
+        |  302 to process.env.LIVE_URL; holding page if LIVE_URL is unset
+        v
+https://<node-host>/live                   (this service)
         |- /auth/wakatime                 -> WakaTime OAuth (state + callback)
         |- /welcome                       -> display name + team picker
         |- /me                            -> settings, opt-out, project visibility, disconnect
         |- /admin                         -> team cleanup, hide participants, sync errors
         |- /api/leaderboard               -> public snapshot JSON (polling fallback)
         |- /api/stream                    -> SSE snapshots pushed on change
+
+Team picker roster <- https://catalyst-2026-320.netlify.app/teams.json (hourly) + baked-in site/teams.json
 ```
 
 ## Quickstart (demo mode, no WakaTime needed)
@@ -59,6 +66,9 @@ Never commit real values.
 | `RUN_SYNC` | no | `1` | `0` disables the background WakaTime sync loop. |
 | `SYNC_ACTIVE_MS` / `SYNC_RECENT_MS` / `SYNC_IDLE_MS` | no | 45000 / 120000 / 300000 | Per-participant refresh cadence. |
 | `WAKATIME_RATE_PER_SEC` / `WAKATIME_CONCURRENCY` | no | 6 / 2 | Global WakaTime request limiter (WakaTime guidance: < 10 req/s averaged over 5 min). |
+| `TEAM_SEED_FILE` | no | — | JSON file of team names baked into the image (`/app/teams.json` in Docker, copied from `site/teams.json`). |
+| `TEAM_SEED_URL` | no | — (Docker: `https://catalyst-2026-320.netlify.app/teams.json`) | Public leaderboard `teams.json` fetched at startup and every `TEAM_SEED_INTERVAL_MS` to refresh the team picker (adds missing names only). |
+| `TEAM_SEED_INTERVAL_MS` | no | `3600000` | Roster URL refresh interval (minimum 60 s). |
 | `MOCK_MODE` | no | `0` | Demo data; refused when `NODE_ENV=production`. |
 | `NODE_ENV` | prod | `development` | `production` also disables mock mode. |
 
@@ -196,16 +206,31 @@ Requirements in production:
 - Register `https://<host>/auth/wakatime/callback` in the WakaTime app after the host is
   known. Then set the env vars and restart.
 
-Wire the link into the static site once the host exists:
+The static site is already wired:
+
+- `site/index.html` footer has `Live code time →` (`href="/live"`) next to `Join the room →`.
+- `netlify/functions/live.mjs` serves `/live` and 302-redirects to `process.env.LIVE_URL`
+  (origin like `https://catalyst-live.onrender.com` becomes `.../live`; a full `.../live` URL
+  is kept). If `LIVE_URL` is unset or invalid it serves a styled "Live code time is not open
+  yet" holding page (503) with a link back to the main board.
+
+Set the target once the Node host exists:
 
 ```bash
 node live/scripts/link-site.mjs https://<node-host>
 ```
 
-This adds `site/index.html` → `Live code time →` (`href="/live"`) and a Netlify 302
-`/live` → `https://<node-host>/live` in `netlify.toml`. Redeploy the Netlify site after.
+The script verifies the footer link and writes `LIVE_URL` to the Netlify site through the
+Netlify API (`NETLIFY_AUTH_TOKEN` + `NETLIFY_SITE_ID` from env, repo `.env`, or
+`.netlify/state.json`; `--no-netlify` just prints the value). The 5-minute refresh workflow's
+next Netlify deploy picks the env value up; redeploy immediately if you do not want to wait.
+You can also set `LIVE_URL` by hand in Netlify → Site configuration → Environment variables.
 
-Optional: seed the team picker from a roster:
+Team picker roster: Docker copies `site/teams.json` to `/app/teams.json` and sets
+`TEAM_SEED_FILE=/app/teams.json` plus `TEAM_SEED_URL=https://catalyst-2026-320.netlify.app/teams.json`.
+On boot the service imports the file, fetches the public URL, then refreshes the URL hourly.
+Imports only add missing team names (case-insensitive); existing and retired teams are kept.
+For a manual seed outside Docker:
 
 ```bash
 node live/scripts/import-teams.mjs --csv teams.csv      # team name in the "team" column (or column 1)
@@ -217,14 +242,18 @@ node live/scripts/import-teams.mjs --json site/teams.json
 1. Confirm `live/.env` has `PUBLIC_ORIGIN`, `WAKATIME_CLIENT_ID`, the **new**
    `WAKATIME_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY`, `ADMIN_WAKATIME_USERNAMES`.
 2. Start the container; logs must print the exact `Redirect URI` to register. Register it.
-3. Open `https://<host>/live` on the projector. Status reads `live` (SSE).
-4. Connect one test WakaTime account with an active editor plugin; approve scopes; set a
+3. Run `node live/scripts/link-site.mjs https://<host>` to set Netlify `LIVE_URL`; confirm
+   `https://catalyst-2026-320.netlify.app/live` redirects to `https://<host>/live` (if not
+   yet, the holding page is shown until the next Netlify deploy).
+4. Open `https://<host>/live` on the projector. Status reads `live` (SSE). The team picker
+   should list the leaderboard team names from the roster sync.
+5. Connect one test WakaTime account with an active editor plugin; approve scopes; set a
    display name and team; confirm a duration appears after the first sync (≤ 45 s).
-5. Verify `https://<host>/me` can opt out/show project, and `/admin` shows the account as
+6. Verify `https://<host>/me` can opt out/show project, and `/admin` shows the account as
    synced. Watch **Admin → Sync and token errors** during the event.
-6. Remember: past a per-user 5-minute heartbeat gap that participant leaves "Now coding"
+7. Remember: past a per-user 5-minute heartbeat gap that participant leaves "Now coding"
    automatically; total time never ticks on its own.
-7. At close (09:00 NPT 20 Dec) the window ends; post-window durations are clipped out.
+8. At close (09:00 NPT 20 Dec) the window ends; post-window durations are clipped out.
 
 ## Tests
 
@@ -233,14 +262,16 @@ cd live
 npm test        # node --test tests/*.test.mjs
 ```
 
-34 tests cover event-window clipping, editor/heartbeat aggregation, privacy filtering,
+42 tests cover event-window clipping, editor/heartbeat aggregation, privacy filtering,
 snapshot stability, AES-GCM round-trip, OAuth state/CSRF/origin, encrypted token storage,
 verified-profile username reclaim, welcome/me/admin/disconnect flows, SSE push + polling
 fallback data path, 401 refresh with rotated tokens, invalid refresh → `needs_reconnect`,
 outage → stale + retained totals, 429 backoff, rate limiter, static/traversal/headers, 503
-when OAuth is unconfigured, PUBLIC_ORIGIN validation and mock mode refusal in production.
-Tests use a local fake WakaTime HTTP server — no real WakaTime account and no network
-access needed.
+when OAuth is unconfigured, PUBLIC_ORIGIN validation, mock mode refusal in production,
+team-roster import from file and URL, and the Netlify `/live` redirect function
+(target normalization, holding page, 405, site footer link). Tests use a local fake
+WakaTime HTTP server and local HTTP/git fixtures — no real WakaTime account and no external
+network access needed.
 
 ## Known limits
 

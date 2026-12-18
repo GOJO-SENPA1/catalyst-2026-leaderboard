@@ -154,3 +154,56 @@ def test_flag_secret_scanning_alert(conn, cfg, start):
     assert "committed_secrets" in names
     f = [x for x in flags.flags_for_team(conn, tid) if x["rule"] == "committed_secrets"][0]
     assert "GitHub secret scanning" in f["explanation"] and "Rotate" in f["explanation"]
+
+
+def test_inactive_member_dawn_check(conn, cfg, start):
+    tid = mk_team(conn, cfg, start)
+    add_commit(conn, tid, start + timedelta(hours=1), "alice")
+    dawn = config.parse_ts(cfg["flags"]["dawn_at"])
+    # at the 23:00 cutoff: inactive_member only
+    names = rule_names(conn, tid, cfg, config.parse_ts(cfg["flags"]["inactive_at"]) + timedelta(minutes=5))
+    assert "inactive_member" in names and "inactive_member_dawn" not in names
+    # at dawn: bob still zero -> dawn flag
+    names = rule_names(conn, tid, cfg, dawn + timedelta(minutes=5))
+    assert "inactive_member_dawn" in names
+    f = [x for x in flags.flags_for_team(conn, tid) if x["rule"] == "inactive_member_dawn"][0]
+    assert "two judges" in f["explanation"]
+    # if bob commits between 23:00 and dawn, no dawn flag
+    tid2 = mk_team(conn, cfg, start, name="Dawn OK", slug="team-dawn-ok")
+    add_commit(conn, tid2, start + timedelta(hours=1), "alice")
+    add_commit(conn, tid2, config.parse_ts(cfg["flags"]["inactive_at"]) + timedelta(hours=2), "bob")
+    names2 = rule_names(conn, tid2, cfg, dawn + timedelta(minutes=5))
+    assert "inactive_member_dawn" not in names2
+
+
+def test_team_carried_by_one(conn, cfg, start):
+    tid = mk_team(conn, cfg, start)
+    for i in range(12):
+        add_commit(conn, tid, start + timedelta(minutes=30 + i * 20), "alice")
+    add_commit(conn, tid, start + timedelta(minutes=45), "bob")
+    names = rule_names(conn, tid, cfg, start + timedelta(hours=5))
+    assert "team_carried_by_one" in names
+    f = [x for x in flags.flags_for_team(conn, tid) if x["rule"] == "team_carried_by_one"][0]
+    assert "92%" in f["explanation"]  # 12 of 13
+    # balanced team: no flag
+    tid2 = mk_team(conn, cfg, start, name="Balanced", slug="team-balanced")
+    for i in range(10):
+        add_commit(conn, tid2, start + timedelta(minutes=30 + i * 30), "alice" if i % 2 else "bob")
+    assert "team_carried_by_one" not in rule_names(conn, tid2, cfg, start + timedelta(hours=5))
+
+
+def test_commit_farming_empty_and_burst(conn, cfg, start):
+    tid = mk_team(conn, cfg, start)
+    for i in range(6):
+        add_commit(conn, tid, start + timedelta(hours=1, minutes=i * 20), "alice", additions=0, files=[])
+    names = rule_names(conn, tid, cfg, start + timedelta(hours=4))
+    assert "commit_farming" in names
+    farm = [x for x in flags.flags_for_team(conn, tid) if x["rule"] == "commit_farming"]
+    assert any("empty commits" in x["explanation"] for x in farm)
+    # burst: 20 commits in 6 minutes
+    tid2 = mk_team(conn, cfg, start, name="Burst", slug="team-burst")
+    for i in range(20):
+        add_commit(conn, tid2, start + timedelta(hours=2, seconds=i * 20), "alice", additions=5)
+    names2 = rule_names(conn, tid2, cfg, start + timedelta(hours=4))
+    farm2 = [x for x in flags.flags_for_team(conn, tid2) if x["rule"] == "commit_farming"]
+    assert any("commits in" in x["explanation"] and "burst" not in x["rule"] for x in farm2)

@@ -69,7 +69,7 @@
 
 <footer>
   <span>{{ cfg.event.name }} · {{ cfg.event.timezone }}</span>
-  <span class="mono">{{ cfg.event.github_org }} · github.com</span>
+  <span class="mono"><a href="{{ url_for('rulebook_pdf') }}" target="_blank" rel="noopener" style="color:inherit">Rulebook (PDF)</a> · {{ cfg.event.github_org }} · github.com</span>
 </footer>
 </body>
 </html>

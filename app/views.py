@@ -56,9 +56,9 @@ def create_app(cfg=None, db_file=None):
         now = now or config.now_utc()
         rows = db.rows(conn, """
             SELECT t.*, COALESCE(s.total, 0) AS total, s.rhythm, s.teamwork,
-                   s.checkpoints, s.consistency, s.detail
+                   s.checkpoints, s.consistency, s.detail,
+                   COALESCE((SELECT SUM(d.points) FROM deductions d WHERE d.team_id = t.id), 0) AS deduction
             FROM teams t LEFT JOIN scores s ON s.team_id = t.id
-            ORDER BY t.disqualified ASC, total DESC, t.name COLLATE NOCASE ASC
         """)
         window_start, window_end = config.window(cfg)
         recent_seconds = cfg["board"].get("recent_window_minutes", 5) * 60
@@ -67,8 +67,12 @@ def create_app(cfg=None, db_file=None):
         bands = cfg["board"]["rank_bands"]
         bucket_seconds = cfg["scoring"]["rhythm"]["bucket_minutes"] * 60
         n_buckets = int((window_end - window_start).total_seconds() // bucket_seconds)
-        for i, r in enumerate(rows, start=1):
+        for r in rows:
             d = dict(r)
+            d["raw_total"] = d.get("total") or 0
+            d["deduction"] = d.get("deduction") or 0
+            # Rulebook penalty table: manual points deduction comes off the tally.
+            d["total"] = round(max(0.0, d["raw_total"] - d["deduction"]), 4)
             commits = db.rows(conn, "SELECT author_date, author_login FROM commits WHERE team_id=?",
                               (d["id"],))
             last_hour = 0
@@ -98,9 +102,11 @@ def create_app(cfg=None, db_file=None):
             d["checkpoints_hit"] = sum(cp_flags)
             d["checkpoint_total"] = cp_total
             d["checkpoint_flags"] = cp_flags
-            d["band"] = band_for(i, bands)
-            d["position"] = i
             out.append(d)
+        out.sort(key=lambda t: (1 if t["disqualified"] else 0, -t["total"], t["name"].casefold()))
+        for i, d in enumerate(out, start=1):
+            d["position"] = i
+            d["band"] = band_for(i, bands)
         return out
 
     def band_for(position, bands):
@@ -146,6 +152,13 @@ def create_app(cfg=None, db_file=None):
         resp = jsonify(payload)
         resp.headers["Cache-Control"] = "no-store"
         return resp
+
+    @app.get("/rulebook")
+    def rulebook_pdf():
+        from flask import send_file
+        import os as _os
+        return send_file(_os.path.join(config.ROOT, "docs", "Catalyst_2026_Rulebook.pdf"),
+                         mimetype="application/pdf")
 
     @app.get("/healthz")
     def healthz():
@@ -216,6 +229,11 @@ def create_app(cfg=None, db_file=None):
                 f["evidence_pretty"] = f["evidence"]
             team_flags.append(f)
         polls = [dict(r) for r in db.rows(conn, "SELECT * FROM poll_log ORDER BY id DESC LIMIT 12")]
+        deductions = [dict(r) for r in
+                      db.rows(conn, "SELECT * FROM deductions WHERE team_id=? ORDER BY id DESC", (team_id,))]
+        effective = None
+        if score is not None:
+            effective = round(max(0.0, (score["total"] or 0) - sum(d["points"] for d in deductions)), 4)
         activity = {r["kind"]: dict(r) for r in
                     db.rows(conn, "SELECT * FROM repo_activity WHERE team_id=?", (team_id,))}
         total_commits = len(commits) or 1
@@ -240,7 +258,8 @@ def create_app(cfg=None, db_file=None):
         return render_template("team.html", cfg=cfg, team=team, members=members, commits=commits,
                                score=score, detail=detail, checkpoints=cps, flags=team_flags,
                                polls=polls, activity=activity, mvp_diff=mvp_diff,
-                               by_account=by_account, recent_commits=recent)
+                               by_account=by_account, recent_commits=recent,
+                               deductions=deductions, effective_total=effective)
 
     @app.post("/admin/flag/<int:flag_id>")
     @admin_required
@@ -257,6 +276,41 @@ def create_app(cfg=None, db_file=None):
                       json.dumps(res)))
         conn.commit()
         return redirect(url_for("admin_team", team_id=res["team_id"]))
+
+    @app.post("/admin/team/<int:team_id>/deduct")
+    @admin_required
+    def admin_deduct(team_id):
+        conn = get_conn()
+        try:
+            points = float(request.form.get("points") or 0)
+        except ValueError:
+            points = 0
+        reason = (request.form.get("reason") or "").strip()
+        judge = (request.form.get("judge") or "").strip()
+        if points <= 0 or not reason or not judge:
+            return Response("Points deduction needs a positive number, a reason and a judge id.", 400)
+        now = config.iso(config.now_utc())
+        conn.execute("INSERT INTO deductions (team_id, points, reason, judge, created_at) VALUES (?,?,?,?,?)",
+                     (team_id, points, reason, judge, now))
+        conn.execute("INSERT INTO admin_actions (at, actor, action, team_id, payload) VALUES (?,?,?,?,?)",
+                     (now, judge, "deduct", team_id,
+                      json.dumps({"points": points, "reason": reason})))
+        conn.commit()
+        return redirect(url_for("admin_team", team_id=team_id))
+
+    @app.post("/admin/team/<int:team_id>/deduct/<int:did>/remove")
+    @admin_required
+    def admin_deduct_remove(team_id, did):
+        conn = get_conn()
+        judge = (request.form.get("judge") or "").strip()
+        if not judge:
+            return Response("Judge id is required.", 400)
+        conn.execute("DELETE FROM deductions WHERE id=? AND team_id=?", (did, team_id))
+        conn.execute("INSERT INTO admin_actions (at, actor, action, team_id, payload) VALUES (?,?,?,?,?)",
+                     (config.iso(config.now_utc()), judge, "deduct_remove", team_id,
+                      json.dumps({"deduction_id": did})))
+        conn.commit()
+        return redirect(url_for("admin_team", team_id=team_id))
 
     @app.post("/admin/team/<int:team_id>/disqualify")
     @admin_required
@@ -300,7 +354,7 @@ def create_app(cfg=None, db_file=None):
         teams = ranked_teams(conn, cfg)
         buf = io.StringIO()
         w = csv.writer(buf)
-        w.writerow(["rank", "team", "repo", "status", "total", "rhythm", "teamwork",
+        w.writerow(["rank", "team", "repo", "status", "total", "deduction", "rhythm", "teamwork",
                     "checkpoints", "consistency", "open_flags", "confirmed_flags"])
         for t in teams:
             fl = flags_mod.flags_for_team(conn, t["id"])
@@ -308,7 +362,7 @@ def create_app(cfg=None, db_file=None):
             conf_n = sum(1 for f in fl if f["status"] == "confirmed")
             w.writerow([t["position"], t["name"], t["repo_full_name"] or "",
                         "disqualified" if t["disqualified"] else "active",
-                        round(t["total"], 2),
+                        round(t["total"], 2), round(t["deduction"] or 0, 2),
                         round(t["rhythm"] or 0, 2), round(t["teamwork"] or 0, 2),
                         round(t["checkpoints"] or 0, 2), round(t["consistency"] or 0, 2),
                         open_n, conf_n])

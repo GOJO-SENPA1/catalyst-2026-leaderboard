@@ -31,7 +31,8 @@ def test_grouping_matching_solo_and_new_team():
     by = {r["team"]: r["members"] for r in rows}
     assert by["404 FOUNDERS"] == ["aaditya123", "abhay_s"]
     assert by["alpha"] == ["bhupendra"]
-    assert by["Solo randomguy"] == ["randomguy"]
+    assert "Solo randomguy" not in by
+    assert [x["login"] for x in report["singles"]] == ["randomguy"]
     assert by["Brand New Team"] == ["newbie"]
     assert "ghost" not in [m for ms in by.values() for m in ms]
     assert report["enrollments"] == 5
@@ -59,8 +60,16 @@ def test_oversized_and_directory_gaps_reported():
     assert {g["team"] for g in report["directory_gaps"]} == {"Empty Team"}
 
 
-def test_ambiguous_name_not_guessed():
+def test_ambiguous_name_not_guessed_single_goes_to_singles():
     directory = [dt("One", ["Sam"]), dt("Two", ["Sam"])]
     rows, report, _ = bt.build(directory, [e("sam99", "Sam", "")])
-    assert rows[0]["team"] == "Solo sam99"
+    assert rows == []
     assert report["ambiguous_name"]
+    assert [x["login"] for x in report["singles"]] == ["sam99"]
+
+
+def test_undersized_team_reported_not_dropped():
+    directory = [dt("Lonely", ["X"])]
+    rows, report, _ = bt.build(directory, [e("lonely1", "X", "Lonely")])
+    assert rows[0]["members"] == ["lonely1"]
+    assert report["undersized"] == [{"team": "Lonely", "members": 1, "needs": "2–4 per rulebook"}]

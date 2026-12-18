@@ -22,8 +22,8 @@
 
 <div class="total">
   <div><div class="lab">Total score · 0 to 100</div>
-    <div class="big">{{ '%.1f' | format(score.total if score else 0) }}</div></div>
-  <div class="small">Computed {{ score.computed_at if score else '—' }}<br>Components below; judges see why.</div>
+    <div class="big">{{ '%.1f' | format(effective_total if effective_total is not none else (score.total if score else 0)) }}</div></div>
+  <div class="small">{% if deductions %}Raw {{ '%.1f' | format(score.total if score else 0) }} − deductions {{ '%.1f' | format(score.total - effective_total) }}<br>{% endif %}Computed {{ score.computed_at if score else '—' }}<br>Components below; judges see why.</div>
 </div>
 
 <div class="grid">
@@ -148,6 +148,38 @@
 {% else %}
 <p class="small">No flags for this team.</p>
 {% endfor %}
+
+<h2>Points deductions (rulebook penalties)</h2>
+<p class="small">Manual deduction from the team's tally (Rulebook §07: points deduction for rule breaches that affect fairness). Shown in standings; needs a reason and a judge id.</p>
+{% if deductions %}
+<table class="data">
+  <thead><tr><th class="num">Points</th><th>Reason</th><th>Judge</th><th>When</th><th></th></tr></thead>
+  <tbody>
+  {% for d in deductions %}
+    <tr>
+      <td class="num">−{{ '%.1f' | format(d.points) }}</td>
+      <td>{{ d.reason }}</td>
+      <td class="mono">{{ d.judge }}</td>
+      <td class="mono small">{{ d.created_at }}</td>
+      <td>
+        <form method="post" action="{{ url_for('admin_deduct_remove', team_id=team.id, did=d.id) }}">
+          <input type="text" name="judge" placeholder="judge id" required>
+          <button type="submit" class="danger">Remove</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="small">No deductions for this team.</p>
+{% endif %}
+<form class="dqform" method="post" action="{{ url_for('admin_deduct', team_id=team.id) }}">
+  <input type="text" name="points" placeholder="points (e.g. 5)" required>
+  <input type="text" name="judge" placeholder="judge id" required>
+  <button type="submit" class="danger">Deduct points</button>
+  <textarea name="reason" placeholder="Reason (required)" required></textarea>
+</form>
 
 <h2>Disqualification</h2>
 {% if team.disqualified %}

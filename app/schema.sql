@@ -169,3 +169,12 @@ CREATE TABLE IF NOT EXISTS enrollments (
   created_at TEXT,
   updated_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS deductions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  points REAL NOT NULL,
+  reason TEXT NOT NULL,
+  judge TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);

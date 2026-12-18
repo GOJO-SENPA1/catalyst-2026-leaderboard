@@ -7,6 +7,7 @@ Rules implemented:
 """
 import hashlib
 import re
+from datetime import timedelta
 
 from . import config
 from . import db
@@ -20,6 +21,9 @@ SEVERITY = {
     "non_team_pusher": "warn",
     "committed_secrets": "serious",
     "inactive_member": "info",
+    "inactive_member_dawn": "warn",
+    "team_carried_by_one": "warn",
+    "commit_farming": "warn",
 }
 
 
@@ -261,6 +265,99 @@ def rule_inactive_member(team, members, commits, cfg, ctx):
                 "explanation": "%s has no commits at the 23:00 checkpoint. They may still be contributing "
                                "design or research." % m.get("github_login"),
             })
+    # Rulebook 22: still no real contribution by the 06:00 dawn review -> DQ possible after two judges.
+    dawn = cfg["flags"].get("dawn_at")
+    if dawn:
+        dawn_dt = config.parse_ts(dawn)
+        if now >= dawn_dt:
+            dawn_counts = {}
+            for c in commits:
+                ts = c.get("author_date") or c.get("committer_date")
+                if ts and config.parse_ts(ts) <= dawn_dt:
+                    login = (c.get("author_login") or "").lower()
+                    dawn_counts[login] = dawn_counts.get(login, 0) + 1
+            for m in members:
+                login = (m.get("github_login") or "").lower()
+                if login and dawn_counts.get(login, 0) == 0:
+                    out.append({
+                        "rule": "inactive_member_dawn",
+                        "fingerprint": _fp("dawn", login),
+                        "evidence": {"github_login": m.get("github_login"), "dawn_at": dawn,
+                                     "commits": 0},
+                        "explanation": "%s still has no commits at the 06:00 dawn review (flagged at 23:00). "
+                                       "The team must explain it; disqualification is possible after two judges agree."
+                                       % m.get("github_login"),
+                    })
+    return out
+
+
+def rule_team_carried_by_one(team, members, commits, cfg, ctx):
+    """Rulebook 21: one person cannot carry the team."""
+    out = []
+    ccfg = cfg["flags"].get("carried_by_one") or {}
+    share_min = ccfg.get("share", 0.9)
+    min_commits = ccfg.get("min_commits", 8)
+    roster = {(m.get("github_login") or "").lower() for m in members if m.get("github_login")}
+    if len(roster) < 2 or len(commits) < min_commits:
+        return out
+    counts = {}
+    for c in commits:
+        login = (c.get("author_login") or "").lower()
+        if login in roster:
+            counts[login] = counts.get(login, 0) + 1
+    total = sum(counts.values())
+    if total < min_commits or not counts:
+        return out
+    top, n = max(counts.items(), key=lambda kv: kv[1])
+    share = n / total
+    if share >= share_min:
+        out.append({
+            "rule": "team_carried_by_one",
+            "fingerprint": _fp(top, n, total),
+            "evidence": {"login": top, "commits": n, "total": total,
+                         "share": round(share, 3), "counts": counts},
+            "explanation": "%s made %d of %d commits (%d%%). Rulebook 21: one person cannot carry the "
+                           "team; judges may review for disqualification." % (top, n, total, round(share * 100)),
+        })
+    return out
+
+
+def rule_commit_farming(team, members, commits, cfg, ctx):
+    """Rulebook 17: empty-commit spam or a burst of pointless commits."""
+    out = []
+    fcfg = cfg["flags"].get("commit_farming") or {}
+    empty_min = fcfg.get("empty_min", 5)
+    burst_n = fcfg.get("burst_commits", 20)
+    burst_min = fcfg.get("burst_minutes", 10)
+    empties = []
+    for c in commits:
+        if not (c.get("files") or []) and (c.get("additions") or 0) == 0 and (c.get("deletions") or 0) == 0:
+            empties.append(c["sha"])
+    if len(empties) >= empty_min:
+        out.append({
+            "rule": "commit_farming",
+            "fingerprint": _fp("empty", len(empties)),
+            "evidence": {"kind": "empty_commits", "count": len(empties), "shas": empties[:10]},
+            "explanation": "%d empty commits (no file changes). Rulebook 17 bans empty or spam commits; "
+                           "they do not count." % len(empties),
+        })
+    stamps = sorted(config.parse_ts(c["author_date"]) for c in commits if c.get("author_date"))
+    j = 0
+    for i in range(len(stamps)):
+        while stamps[i] - stamps[j] > timedelta(minutes=burst_min):
+            j += 1
+        if i - j + 1 >= burst_n:
+            out.append({
+                "rule": "commit_farming",
+                "fingerprint": _fp("burst", i - j + 1, config.iso(stamps[j])),
+                "evidence": {"kind": "burst", "commits": i - j + 1,
+                             "window_minutes": burst_min, "first": config.iso(stamps[j]),
+                             "last": config.iso(stamps[i])},
+                "explanation": "%d commits in %d minutes. Rulebook 17 treats commit bursts that exist to "
+                               "inflate activity as farming; judges review whether the work is real."
+                               % (i - j + 1, burst_min),
+            })
+            break
     return out
 
 
@@ -273,6 +370,8 @@ RULE_FUNCS = [
     rule_non_team_pusher,
     rule_committed_secrets,
     rule_inactive_member,
+    rule_team_carried_by_one,
+    rule_commit_farming,
 ]
 RULES = [f.__name__.replace("rule_", "") for f in RULE_FUNCS]
 
