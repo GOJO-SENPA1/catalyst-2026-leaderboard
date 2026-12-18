@@ -32,7 +32,8 @@
       </div>
       <div>
         <label for="team">Team <span>optional</span></label>
-        <input id="team" name="team" type="text" placeholder="Team name, if you have one" maxlength="120">
+        <input id="team" name="team" type="text" placeholder="Team name — start typing" list="teamlist" maxlength="120" autocomplete="off">
+        <datalist id="teamlist"></datalist>
       </div>
     </div>
 
@@ -54,6 +55,11 @@
 </footer>
 
 <script>
+fetch("teams.json").then(function (r) { return r.ok ? r.json() : []; }).then(function (names) {
+  var dl = document.getElementById("teamlist");
+  if (!dl) return;
+  names.forEach(function (n) { var o = document.createElement("option"); o.value = n; dl.appendChild(o); });
+}).catch(function () {});
 (function () {
   var form = document.getElementById("joinform");
   var result = document.getElementById("result");

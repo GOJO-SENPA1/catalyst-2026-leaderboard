@@ -7,3 +7,6 @@ catalyst.db-*
 *.log
 .pytest_cache/
 .netlify/
+node_modules/
+.private/
+enrollments.json

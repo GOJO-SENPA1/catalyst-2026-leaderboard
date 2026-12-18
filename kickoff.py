@@ -33,6 +33,27 @@ def read_teams(path):
     return out
 
 
+def sync_team_members(conn, gh, team_row, logins, dry_run=False):
+    """Add newly rostered GitHub logins to an existing team's repo + DB.
+
+    Returns the list of logins that were (or would be) added. Existing members
+    are never touched, so the first kickoff can be re-run as people enroll.
+    """
+    known = {r["github_login"] for r in
+             db.rows(conn, "SELECT github_login FROM team_members WHERE team_id=?",
+                     (team_row["id"],)) if r["github_login"]}
+    new = []
+    for login in logins:
+        if login.strip().lower() not in known:
+            new.append(login.strip())
+    if dry_run or gh is None:
+        return new
+    for login in new:
+        gh.add_collaborator(team_row["repo_full_name"], login, permission="push")
+        ingest.add_member(conn, team_row["id"], login)
+    return new
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", default="teams.csv")
@@ -53,9 +74,15 @@ def main(argv=None):
 
     created = 0
     for t in teams:
-        existing = db.row(conn, "SELECT id FROM teams WHERE name=?", (t["team"],))
+        existing = db.row(conn, "SELECT * FROM teams WHERE name=?", (t["team"],))
         if existing:
-            print("  skip (exists): %s" % t["team"])
+            new = sync_team_members(conn, gh, existing, t["members"], dry_run=args.dry_run)
+            if not new:
+                print("  ok (exists): %s" % t["team"])
+            elif args.dry_run:
+                print("  would add %s to %s" % (", ".join(new), t["team"]))
+            else:
+                print("  added %s to %s" % (", ".join(new), t["team"]))
             continue
         if args.dry_run:
             print("  would create %s/%s and add %s" % (org, t["slug"], ", ".join(t["members"]) or "no members"))

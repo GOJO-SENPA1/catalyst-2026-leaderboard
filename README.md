@@ -244,6 +244,7 @@ seed.py              fake teams / commits / checkpoints for demos and tests
 docs/SCORING.md      how every point is calculated + GitHub-to-DB data map
 docs/GITHUB_ORG.md   creating the org, template repo, token, smoke test
 docs/TOKENS.md       creating the real PAT and installing it everywhere
+docs/ENROLLMENT.md   join page -> auto teams -> kickoff pipeline
 app/
   config.py          clock (CATALYST_NOW), timezone helpers, config loading
   db.py, schema.sql  SQLite schema and helpers
