@@ -41,9 +41,12 @@ table.data th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color
 table.data td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 table.data tr:last-child td{border-bottom:none}
 table.data td.num,table.data th.num{text-align:right;font-variant-numeric:tabular-nums}
-table.data td.team{font-weight:700}
+table.data td.team{font-weight:700;min-width:185px}
+table.data td.team .small{font-size:11px;white-space:nowrap}
 table.data td.team a{color:var(--ink);text-decoration:none}
 table.data td.team a:hover{text-decoration:underline}
+.spark svg{display:block}
+.spark .small{margin-top:2px}
 .mono{font-family:ui-monospace,'DejaVu Sans Mono',Menlo,monospace;font-size:12.5px}
 
 .chip{display:inline-block;padding:2px 8px;border:1px solid var(--ink);font-size:10.5px;letter-spacing:.1em;

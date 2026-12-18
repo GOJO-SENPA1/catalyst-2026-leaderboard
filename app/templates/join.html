@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join {{ cfg.event.name }} — GitHub enrollment</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='join.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span> {{ cfg.event.name }} · organized by Arniko Hack Club</div>
+  <div class="where">{{ cfg.event.venue }} · 19–20 December 2026</div>
+</header>
+
+<main>
+  <p class="eyebrow">Participant enrollment</p>
+  <h1>Join the room.</h1>
+  <p class="lede">Enter your GitHub username. We send an invitation to join the
+    <strong>{{ cfg.event.github_org }}</strong> organization; accept it and you are enrolled.</p>
+
+  {% if result %}
+    {% if result.error %}
+      <div class="result bad">{{ result.error }}</div>
+    {% elif result.status in ('invited', 'already_member') %}
+      <div class="result ok">
+        <strong>{{ result.login }}</strong> — {{ result.detail }}
+      </div>
+    {% elif result.status == 'pending' %}
+      <div class="result warn">
+        <strong>{{ result.login }}</strong> — {{ result.detail }}
+      </div>
+    {% else %}
+      <div class="result bad">
+        <strong>{{ result.login }}</strong> — {{ result.detail }}
+      </div>
+    {% endif %}
+  {% endif %}
+
+  <form method="post" action="{{ url_for('join_submit') }}" class="card">
+    <label for="login">GitHub username <span>required</span></label>
+    <input id="login" name="login" type="text" inputmode="text" autocomplete="username"
+           autocapitalize="none" spellcheck="false" placeholder="e.g. aayush-dev"
+           value="{{ form.get('login', '') }}" required maxlength="39">
+
+    <div class="two">
+      <div>
+        <label for="name">Name <span>optional</span></label>
+        <input id="name" name="name" type="text" placeholder="Your full name"
+               value="{{ form.get('name', '') }}" maxlength="120">
+      </div>
+      <div>
+        <label for="team">Team <span>optional</span></label>
+        <input id="team" name="team" type="text" placeholder="Team name, if you have one"
+               value="{{ form.get('team', '') }}" maxlength="120">
+      </div>
+    </div>
+
+    <button type="submit">Send my invite</button>
+    <p class="tiny">No password, no email here. GitHub sends the invitation to your account.</p>
+  </form>
+
+  <ol class="steps">
+    <li><b>Submit your username.</b> We invite you to the {{ cfg.event.github_org }} org.</li>
+    <li><b>Accept the invite.</b> Open your GitHub notifications, or
+      <span class="mono">github.com/orgs/{{ cfg.event.github_org }}/invitation</span>.</li>
+    <li><b>You are enrolled.</b> Your team's repo is created at kickoff and you are added to it.</li>
+  </ol>
+</main>
+
+<footer>
+  <span>{{ cfg.event.name }} · {{ cfg.event.timezone }}</span>
+  <span class="mono">{{ cfg.event.github_org }} · github.com</span>
+</footer>
+</body>
+</html>

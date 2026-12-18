@@ -42,6 +42,43 @@
     <div class="d">{% if c.file_overlap is defined %}files {{ '%.0f' | format(c.file_overlap * 100) }}% · lines {{ '%.0f' | format(c.line_overlap * 100) }}%{% else %}—{% endif %}{% if c.penalty %} · {{ c.penalty }}{% endif %}</div></div>
 </div>
 
+<h2>Who is committing</h2>
+{% if by_account %}
+<table class="data">
+  <thead><tr><th>Account</th><th class="num">Commits</th><th class="num">Share</th><th>Last commit (NPT)</th></tr></thead>
+  <tbody>
+  {% for a in by_account %}
+    <tr>
+      <td class="mono">{{ a.login }}</td>
+      <td class="num">{{ a.commits }}</td>
+      <td class="num">{{ '%.1f' | format(a.share * 100) }}%</td>
+      <td class="mono">{{ a.last_kt }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="small">No commits ingested yet.</p>
+{% endif %}
+
+{% if recent_commits %}
+<details open><summary>Latest commits (time to the second)</summary>
+<table class="data" style="margin-top:8px">
+  <thead><tr><th>Time (NPT)</th><th>Account</th><th>SHA</th><th>Message</th></tr></thead>
+  <tbody>
+  {% for c in recent_commits %}
+    <tr>
+      <td class="mono">{{ c.author_kt }}</td>
+      <td class="mono">{{ c.author_login or c.author_email or '?' }}</td>
+      <td class="mono">{{ c.sha[:7] }}</td>
+      <td class="small">{{ (c.message or '') | truncate(70) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</details>
+{% endif %}
+
 <h2>Checkpoints</h2>
 <table class="data">
   <thead><tr><th>When (scheduled)</th><th>Taken</th><th class="num">Files</th><th class="num">Lines</th><th class="num">Dirs</th><th>Runs</th><th>Run output (first 20 lines)</th></tr></thead>

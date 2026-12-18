@@ -70,7 +70,11 @@ If the org uses SAML SSO or third-party token restrictions, open the org's
 **Fine-grained alternative:** resource owner = the org, repositories = All repositories,
 permissions: Administration read/write (create repos, add collaborators), Contents
 read/write (`.catalyst.json`), Pull requests read, Issues read, Secret scanning alerts read,
-Metadata read. Org owners may have to approve the token.
+Organization members read/write (`/join` invites), Metadata read. Org owners may have to
+approve the token.
+
+Classic token needs **`admin:org`** as well as `repo` if you want the `/join` page to invite
+participants into the org.
 
 Put the token in the environment only, never in the repo:
 
@@ -114,7 +118,33 @@ the member is invited as collaborator (they must accept the invitation to push),
 Clean up the test team: delete the repo in the org (and remove the row from
 `teams.csv`/DB) before the event.
 
-## 7. What kickoff.py does, per team
+## 7. Enrolling participants (`/join`)
+
+The app has a public join page. Give participants the link:
+
+```
+http://<HOST>:8080/join
+```
+
+They enter their GitHub username (name and team optional) and submit. The server calls
+`GET /orgs/{org}/memberships/{login}` then `PUT /orgs/{org}/memberships/{login}`
+(role `member`) so GitHub sends them an organization invitation. They accept it at
+`github.com/orgs/<org>/invitation` (or from GitHub notifications / email). Status per row is
+stored in `enrollments` and listed at **Admin → Enrollments** (`/admin/enrollments`):
+
+- `invited` — invitation sent (or already pending)
+- `already_member` — already in the org
+- `pending` — no token on the server; an organiser has to invite by hand
+- `failed` — token lacks the scope, wrong org name, etc. (detail shown)
+
+Token scope for invites: classic PAT `admin:org` (plus `repo`), or fine-grained
+"Organization members: read and write". If the org restricts membership to invited users, the
+PUT endpoint still works for org owners/members with that permission; the invitee must accept.
+
+After they accept, they are in the org; `kickoff.py` still adds them to their team repo as a
+collaborator (same as before).
+
+## 8. What kickoff.py does, per team
 
 1. `POST /repos/catalyst-2026/team-template/generate` with `{owner, name: repo_slug, private: false}`.
 2. Rewrites `.catalyst.json` with `team_id` = repo slug.

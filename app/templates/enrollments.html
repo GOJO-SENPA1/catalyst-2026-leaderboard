@@ -1,0 +1,34 @@
+{% extends "admin_base.html" %}
+{% block title %}Enrollments{% endblock %}
+{% block content %}
+<h1>Enrollments</h1>
+<p class="sub">Participants who submitted the public <a href="{{ url_for('join_page') }}" target="_blank" rel="noopener">/join</a> page. Each one is invited to <span class="mono">{{ cfg.event.github_org }}</span>; they must accept the GitHub invitation to be in the org.</p>
+
+<div class="banner ok">Share the join link: <span class="mono">{{ request.host_url }}join</span></div>
+
+<table class="data">
+  <thead>
+    <tr><th>#</th><th>GitHub username</th><th>Name</th><th>Team (self-declared)</th><th>Status</th><th>Detail</th><th>When</th></tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="num">{{ loop.index }}</td>
+      <td class="mono"><a href="https://github.com/{{ r.github_login }}" target="_blank" rel="noopener">{{ r.github_login }}</a></td>
+      <td>{{ r.display_name or '—' }}</td>
+      <td>{{ r.team or '—' }}</td>
+      <td>
+        {% if r.status == 'invited' %}<span class="chip ok">invited</span>
+        {% elif r.status == 'already_member' %}<span class="chip ok">member</span>
+        {% elif r.status == 'pending' %}<span class="chip warn">pending</span>
+        {% else %}<span class="chip serious">failed</span>{% endif %}
+      </td>
+      <td class="small">{{ r.detail or '' }}</td>
+      <td class="mono small">{{ r.created_at }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="small">No enrollments yet. Share the /join link with participants.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

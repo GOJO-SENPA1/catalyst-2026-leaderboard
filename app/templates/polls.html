@@ -3,6 +3,7 @@
 {% block content %}
 <h1>Poll log</h1>
 <p class="sub">Every poll is logged with a status. A gap in polling shows here instead of being scored as inactivity.</p>
+<p class="small">The worker asks GitHub for each team repo every 120 seconds (commits, details, then PRs/issues/secret alerts at most every 10 minutes). Each cycle writes one row here: started, finished, status (<strong>ok</strong>, <strong>partial</strong> when some team errored, <strong>failed</strong>) and a JSON detail with per-team new commits and any errors. A gap between rows longer than 3× the interval shows the red banner on the Teams page.</p>
 <table class="data">
   <thead><tr><th>#</th><th>Started</th><th>Finished</th><th>Status</th><th>Detail</th></tr></thead>
   <tbody>

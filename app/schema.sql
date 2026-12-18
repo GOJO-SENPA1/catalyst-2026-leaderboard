@@ -158,3 +158,14 @@ CREATE TABLE IF NOT EXISTS repo_activity (
   observed_at TEXT,
   PRIMARY KEY (team_id, kind)
 );
+
+CREATE TABLE IF NOT EXISTS enrollments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  github_login TEXT NOT NULL UNIQUE,
+  display_name TEXT,
+  team TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  detail TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);

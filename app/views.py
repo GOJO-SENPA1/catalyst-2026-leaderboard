@@ -9,8 +9,10 @@ from flask import Flask, Response, abort, g, jsonify, redirect, render_template,
 
 from . import config
 from . import db
+from . import enroll as enroll_mod
 from . import flags as flags_mod
 from . import score as score_mod
+from .github import GitHub
 
 DEFAULT_ADMIN_USER = "admin"
 DEFAULT_ADMIN_PASSWORD = "catalyst"
@@ -62,15 +64,31 @@ def create_app(cfg=None, db_file=None):
         hour_ago = now.timestamp() - 3600
         out = []
         bands = cfg["board"]["rank_bands"]
+        bucket_seconds = cfg["scoring"]["rhythm"]["bucket_minutes"] * 60
+        n_buckets = int((window_end - window_start).total_seconds() // bucket_seconds)
         for i, r in enumerate(rows, start=1):
             d = dict(r)
-            commits = db.rows(conn, "SELECT author_date FROM commits WHERE team_id=?", (d["id"],))
+            commits = db.rows(conn, "SELECT author_date, author_login FROM commits WHERE team_id=?",
+                              (d["id"],))
             last_hour = 0
+            buckets = [0] * max(1, n_buckets)
+            latest = None
             for c in commits:
-                if c["author_date"]:
-                    t = config.parse_ts(c["author_date"])
-                    if t.timestamp() > hour_ago and t <= now:
-                        last_hour += 1
+                if not c["author_date"]:
+                    continue
+                t = config.parse_ts(c["author_date"])
+                if t.timestamp() > hour_ago and t <= now:
+                    last_hour += 1
+                if window_start <= t <= window_end:
+                    idx = int((t - window_start).total_seconds() // bucket_seconds)
+                    if 0 <= idx < len(buckets):
+                        buckets[idx] += 1
+                if latest is None or t > latest[0]:
+                    latest = (t, c["author_login"] or "?")
+            d["spark"] = buckets
+            d["spark_max"] = max(buckets) if buckets else 0
+            d["last_commit_at"] = config.fmt_kt(latest[0], "%d %b %H:%M:%S") + " NPT" if latest else "—"
+            d["last_commit_by"] = latest[1] if latest else ""
             cp = db.row(conn, "SELECT COUNT(*) AS n FROM checkpoints WHERE team_id=? AND taken_at IS NOT NULL",
                         (d["id"],))["n"]
             d["commits_last_hour"] = last_hour
@@ -124,6 +142,26 @@ def create_app(cfg=None, db_file=None):
     def healthz():
         return jsonify({"ok": True, "time": config.iso(config.now_utc())})
 
+    # ---- participant join / org enrollment -------------------------
+    @app.get("/join")
+    def join_page():
+        return render_template("join.html", cfg=app.config["CFG"], result=None, form={})
+
+    @app.post("/join")
+    def join_submit():
+        cfg = app.config["CFG"]
+        login = request.form.get("login", "")
+        name = request.form.get("name", "")
+        team = request.form.get("team", "")
+        conn = get_conn()
+        gh = GitHub(conn=conn) if config.TOKEN else None
+        try:
+            res = enroll_mod.enroll(conn, gh, cfg["event"]["github_org"], login, name, team)
+        except ValueError as exc:
+            return render_template("join.html", cfg=cfg, result={"error": str(exc)},
+                                   form={"login": login, "name": name, "team": team}), 400
+        return render_template("join.html", cfg=cfg, result=res, form={})
+
     # ---- admin -----------------------------------------------------
     @app.get("/admin")
     @admin_required
@@ -170,13 +208,29 @@ def create_app(cfg=None, db_file=None):
         polls = [dict(r) for r in db.rows(conn, "SELECT * FROM poll_log ORDER BY id DESC LIMIT 12")]
         activity = {r["kind"]: dict(r) for r in
                     db.rows(conn, "SELECT * FROM repo_activity WHERE team_id=?", (team_id,))}
+        total_commits = len(commits) or 1
+        by_acct = {}
+        for c in commits:
+            login = c.get("author_login") or c.get("author_email") or "?"
+            e = by_acct.setdefault(login, {"login": login, "commits": 0, "last_at": None})
+            e["commits"] += 1
+            if c.get("author_date") and (e["last_at"] is None or c["author_date"] > e["last_at"]):
+                e["last_at"] = c["author_date"]
+        for e in by_acct.values():
+            e["share"] = e["commits"] / total_commits
+            e["last_kt"] = config.fmt_kt(e["last_at"], "%d %b %H:%M:%S") if e["last_at"] else "—"
+        by_account = sorted(by_acct.values(), key=lambda x: -x["commits"])
+        recent = sorted(commits, key=lambda c: c.get("author_date") or "", reverse=True)[:12]
+        for c in recent:
+            c["author_kt"] = config.fmt_kt(c["author_date"], "%d %b %H:%M:%S") if c.get("author_date") else "—"
         data = score_mod.load_team_data(conn, team_id, cfg)
         mvp_i = cfg["scoring"]["consistency"]["mvp_checkpoint"]
         final_i = cfg["scoring"]["consistency"]["final_checkpoint"]
         mvp_diff = score_mod.mvp_file_diff(data["snapshots"][mvp_i], data["snapshots"][final_i])
         return render_template("team.html", cfg=cfg, team=team, members=members, commits=commits,
                                score=score, detail=detail, checkpoints=cps, flags=team_flags,
-                               polls=polls, activity=activity, mvp_diff=mvp_diff)
+                               polls=polls, activity=activity, mvp_diff=mvp_diff,
+                               by_account=by_account, recent_commits=recent)
 
     @app.post("/admin/flag/<int:flag_id>")
     @admin_required
@@ -269,6 +323,13 @@ def create_app(cfg=None, db_file=None):
                         r["explanation"], r["evidence"], conf, r["created_at"], r["updated_at"]])
         return Response(buf.getvalue(), mimetype="text/csv",
                         headers={"Content-Disposition": "attachment; filename=flags.csv"})
+
+    @app.get("/admin/enrollments")
+    @admin_required
+    def admin_enrollments():
+        conn = get_conn()
+        return render_template("enrollments.html", cfg=app.config["CFG"],
+                               rows=enroll_mod.list_enrollments(conn))
 
     @app.get("/admin/polls")
     @admin_required

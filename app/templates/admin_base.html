@@ -11,6 +11,7 @@
   <div class="brand"><b>{{ cfg.event.name }}</b><span class="tag">Admin · judges only</span></div>
   <nav>
     <a href="{{ url_for('admin_index') }}">Teams</a>
+    <a href="{{ url_for('admin_enrollments') }}">Enrollments</a>
     <a href="{{ url_for('admin_polls') }}">Poll log</a>
     <a href="{{ url_for('export_standings') }}">Standings CSV</a>
     <a href="{{ url_for('export_flags') }}">Flags CSV</a>

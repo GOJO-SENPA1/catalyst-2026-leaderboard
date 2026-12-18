@@ -123,6 +123,24 @@ class GitHub:
             raise GitHubError("%s %s: %s" % (resp.status_code, url, resp.text[:300]))
         return resp.json() if resp.content else None
 
+    def get_optional(self, path, params=None):
+        """GET that returns None on 404 instead of raising."""
+        try:
+            return self.get(path, params)
+        except GitHubError as exc:
+            if str(exc).startswith("404"):
+                return None
+            raise
+
+    # ---- org membership (join page) ---------------------------------
+    def org_membership(self, org, username):
+        """None if the user is not a member and has no pending invitation."""
+        return self.get_optional("/orgs/%s/memberships/%s" % (org, username))
+
+    def invite_org(self, org, username, role="member"):
+        return self.request("PUT", "/orgs/%s/memberships/%s" % (org, username),
+                            body={"role": role})
+
     # ---- repo reads ------------------------------------------------
     def repo(self, full_name):
         return self.get("/repos/" + full_name)

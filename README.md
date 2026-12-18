@@ -37,7 +37,7 @@ then `./run.sh`.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GITHUB_TOKEN` | — | Poller + kickoff + secret scanning. Needs `repo` scope and org access. Never logged. |
+| `GITHUB_TOKEN` | — | Poller + kickoff + secret scanning + `/join` org invites. Needs `repo` scope and org access; add `admin:org` so the join page can invite participants to the org. Never logged. |
 | `ADMIN_USER` / `ADMIN_PASSWORD` | `admin` / `catalyst` | Basic auth for `/admin`. Change before the event. |
 | `HOST` / `PORT` | `0.0.0.0` / `8080` | Server bind. |
 | `RUN_WORKER` | `1` | `0` = do not start the background poller inside the server. |
@@ -55,11 +55,11 @@ GitHub org, template repo, event window, weights and every threshold live in `co
 3. `tail -f` the server log; each worker cycle prints `cycle: {…}`. Errors never kill the loop.
 4. Checkpoints fire automatically at 17:00, 23:00, 06:00 and 10:00 NPT. Verify them on any team page.
 5. If wifi drops: the poller retries, and the gap shows in Admin → Poll log. Gaps are never scored as inactivity.
-6. Judges: open a team, read the flag and its evidence. Two different judge ids must `Confirm` before a DQ.
-7. Do not edit scores by hand; if something is wrong, fix the data or config and let it recompute.
-8. To disqualify: team page → reason + two judge ids. To undo: Reinstate.
-9. Export Admin → Standings CSV and Flags CSV for the judging sheet before closing.
-10. Back up: `cp catalyst.db backup-$(date +%H%M).db`. Do not restart the worker during a checkpoint minute.
+6. Share the join link (`http://HOST:8080/join`); check Admin → Enrollments for rows stuck pending/failed.
+7. Judges: open a team, read the flag and its evidence. Two different judge ids must `Confirm` before a DQ.
+8. Do not edit scores by hand; if something is wrong, fix the data or config and let it recompute.
+9. To disqualify: team page → reason + two judge ids. To undo: Reinstate.
+10. Export Admin → Standings CSV and Flags CSV, and back up `cp catalyst.db backup-$(date +%H%M).db`.
 
 ## How it works
 
@@ -77,8 +77,12 @@ GitHub org, template repo, event window, weights and every threshold live in `co
    directories and file contents for text files; and a cheap run check.
 4. **Scores** (`app/score.py`, 0–100) and **flags** (`app/flags.py`) are recomputed after every
    cycle. Scores are pure functions of stored rows: recomputing the same data gives the same numbers.
-5. **Views** (`app/views.py`): public board (auto-refreshing), admin (teams, team detail, flags,
-   overrides, exports), CSVs.
+5. **Views** (`app/views.py`): public board (auto-refreshing), participant join page, admin
+   (teams, team detail, enrollments, flags, overrides), CSVs.
+6. **Enrollment** (`app/enroll.py`, public `/join`): a participant enters their GitHub username;
+   we invite them to the event org (`PUT /orgs/{org}/memberships/{login}`) and store the row in
+   `enrollments`. Admin sees every row on `/admin/enrollments`. No token → queued pending for an
+   organiser to invite by hand.
 
 ## Scoring (0–100)
 
@@ -243,6 +247,7 @@ app/
   checkpoints.py     snapshots at four times + run check
   score.py           the four score components
   flags.py           the eight fair-play rules + judge workflow
+  enroll.py          /join: invite a GitHub username to the org, track enrollment
   worker.py          background loop: poll -> checkpoints -> scores -> flags
   views.py           public board, API, admin, overrides, CSV exports
   templates/, static/
