@@ -29,7 +29,8 @@ python seed.py --reset                       # 24 fake teams, commits, checkpoin
 CATALYST_NOW=2026-12-20T03:00:00Z ./run.sh   # view the seeded data as if it were 08:45 NPT on 20 Dec
 ```
 
-For a live event: `cp .env.example .env`, fill `GITHUB_TOKEN`, run `python kickoff.py --csv teams.csv`,
+For a live event: `cp .env.example .env`, fill `GITHUB_TOKEN`, set up the org and template repo
+(see [docs/GITHUB_ORG.md](docs/GITHUB_ORG.md)), run `python kickoff.py --csv teams.csv`,
 then `./run.sh`.
 
 ## Environment variables
@@ -233,6 +234,7 @@ kickoff.py           create org repos from teams.csv
 template/            what goes into the org template repo (README rules, .catalyst.json, starter/)
 seed.py              fake teams / commits / checkpoints for demos and tests
 docs/SCORING.md      how every point is calculated + GitHub-to-DB data map
+docs/GITHUB_ORG.md   creating the org, template repo, token, smoke test
 app/
   config.py          clock (CATALYST_NOW), timezone helpers, config loading
   db.py, schema.sql  SQLite schema and helpers
