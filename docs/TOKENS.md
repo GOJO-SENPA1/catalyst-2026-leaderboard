@@ -64,10 +64,9 @@ Still manual (one value): add the Netlify **personal access token** as a reposit
    ```
 3. Put the initial `catalyst.db` on the `data` branch so the refresh workflow starts from it:
    ```bash
-   git worktree add -b data /tmp/catalyst-data
-   cp catalyst.db /tmp/catalyst-data/catalyst.db
-   cd /tmp/catalyst-data && git add catalyst.db && git commit -m "initial data" && git push origin data
+   ./scripts/push_data_branch.sh
    ```
+   (Do NOT push the seeded demo DB: it has 24 fake teams pointing at the old org.)
 4. Verify: `./run.sh` → `/admin` poll banner green; Netlify join page returns `invited` for a test
    username (delete that row from `enrollments` / re-invite later).
 
