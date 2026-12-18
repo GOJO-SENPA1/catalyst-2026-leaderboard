@@ -12,6 +12,27 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KATHMANDU = ZoneInfo("Asia/Kathmandu")
 
 
+def _load_dotenv():
+    """Read KEY=VALUE lines from ROOT/.env into os.environ (never overriding)."""
+    path = os.path.join(ROOT, ".env")
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, val = line.split("=", 1)
+                key = key.strip()
+                val = val.strip().strip('"').strip("'")
+                if key and key not in os.environ:
+                    os.environ[key] = val
+    except FileNotFoundError:
+        pass
+
+
+_load_dotenv()
+
+
 def config_path():
     return os.environ.get("CATALYST_CONFIG") or os.path.join(ROOT, "config.json")
 

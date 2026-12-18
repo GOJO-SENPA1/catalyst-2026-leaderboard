@@ -35,16 +35,25 @@ def ranked(conn, cfg, now):
         labels.append("%d–%d" % (bands[i] + 1, bands[i + 1]))
     labels.append("%d+" % (bands[-1] + 1))
     out = []
+    bucket_seconds = cfg["scoring"]["rhythm"]["bucket_minutes"] * 60
+    n_buckets = int((window_end - window_start).total_seconds() // bucket_seconds)
+    cp_total = len(cfg["scoring"]["checkpoints"]["at"])
     for i, r in enumerate(rows, start=1):
         last_hour = 0
+        buckets = [0] * max(1, n_buckets)
         for c in conn.execute("SELECT author_date FROM commits WHERE team_id=?", (r["id"],)):
             if c["author_date"]:
                 t = config.parse_ts(c["author_date"])
                 if hour_ago < t.timestamp() <= now.timestamp():
                     last_hour += 1
-        cp = conn.execute(
-            "SELECT COUNT(*) n FROM checkpoints WHERE team_id=? AND taken_at IS NOT NULL",
-            (r["id"],)).fetchone()["n"]
+                if window_start <= t <= window_end:
+                    idx = int((t - window_start).total_seconds() // bucket_seconds)
+                    if 0 <= idx < len(buckets):
+                        buckets[idx] += 1
+        cp_rows = {x["key"]: x["taken_at"] for x in
+                   conn.execute("SELECT key, taken_at FROM checkpoints WHERE team_id=?", (r["id"],))}
+        cp_flags = [bool(cp_rows.get(k)) for k in range(cp_total)]
+        cp = sum(cp_flags)
         band = labels[-1]
         for j, edge in enumerate(bands):
             if i <= edge:
@@ -54,7 +63,9 @@ def ranked(conn, cfg, now):
             "name": r["name"],
             "commits_last_hour": last_hour,
             "checkpoints_hit": cp,
-            "checkpoint_total": len(cfg["scoring"]["checkpoints"]["at"]),
+            "checkpoint_total": cp_total,
+            "checkpoint_flags": cp_flags,
+            "spark": buckets,
             "band": band,
         })
     return out

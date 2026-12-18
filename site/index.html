@@ -25,25 +25,32 @@
     </div>
   </section>
 
+  <section class="legend">
+    <span><b>Activity</b> = commits per half hour over the event window</span>
+    <span><b>Checkpoints</b> 17:00 · 23:00 · 06:00 · 10:00 NPT</span>
+    <span><b>Band</b> Top 10 · 11–25 · 26–50 · 51+</span>
+  </section>
+
   <section class="board">
     <table id="board">
       <thead>
         <tr>
           <th class="col-team">Team</th>
+          <th class="col-spark">Activity · 24 h</th>
           <th class="col-num">Commits · last hour</th>
-          <th class="col-num">Checkpoints</th>
+          <th class="col-cp">Checkpoints</th>
           <th class="col-band">Band</th>
         </tr>
       </thead>
       <tbody id="rows">
-        <tr class="empty"><td colspan="4">Loading the board…</td></tr>
+        <tr class="empty"><td colspan="5">Loading the board…</td></tr>
       </tbody>
     </table>
   </section>
 </main>
 
 <footer class="foot">
-  <span>Activity only: no scores, no flags, no member data. · <a href="join.html" style="color:inherit">Join the room →</a></span>
+  <span>Activity only: no scores, no flags, no member data. · <a href="join.html">Join the room →</a></span>
   <span id="refresh-note">Refreshes every 15s</span>
 </footer>
 
@@ -51,7 +58,8 @@
 window.CATALYST_BOARD = {
   api: "board.json",
   refresh: 15,
-  bandLabels: ["Top 10", "11–25", "26–50", "51+"]
+  bandLabels: ["Top 10", "11–25", "26–50", "51+"],
+  checkpointLabels: ["17:00", "23:00", "06:00", "10:00"]
 };
 </script>
 <script src="board.js"></script>

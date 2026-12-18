@@ -25,25 +25,32 @@
     </div>
   </section>
 
+  <section class="legend">
+    <span><b>Activity</b> = commits per half hour over the event window</span>
+    <span><b>Checkpoints</b> 17:00 · 23:00 · 06:00 · 10:00 NPT</span>
+    <span><b>Band</b> Top {{ cfg.board.rank_bands[0] }} · {{ cfg.board.rank_bands[0] + 1 }}–{{ cfg.board.rank_bands[1] }} · {{ cfg.board.rank_bands[1] + 1 }}–{{ cfg.board.rank_bands[2] }} · {{ cfg.board.rank_bands[2] + 1 }}+</span>
+  </section>
+
   <section class="board">
     <table id="board">
       <thead>
         <tr>
           <th class="col-team">Team</th>
+          <th class="col-spark">Activity · 24 h</th>
           <th class="col-num">Commits · last hour</th>
-          <th class="col-num">Checkpoints</th>
+          <th class="col-cp">Checkpoints</th>
           <th class="col-band">Band</th>
         </tr>
       </thead>
       <tbody id="rows">
-        <tr class="empty"><td colspan="4">Loading the board…</td></tr>
+        <tr class="empty"><td colspan="5">Loading the board…</td></tr>
       </tbody>
     </table>
   </section>
 </main>
 
 <footer class="foot">
-  <span>Activity only: no scores, no flags, no member data.</span>
+  <span>Activity only: no scores, no flags, no member data. · <a href="{{ url_for('join_page') }}">Join the room →</a></span>
   <span id="refresh-note">Refreshes every {{ cfg.board.refresh_seconds }}s</span>
 </footer>
 
@@ -51,7 +58,8 @@
 window.CATALYST_BOARD = {
   api: "{{ url_for('board_api') }}",
   refresh: {{ cfg.board.refresh_seconds }},
-  bandLabels: ["Top {{ cfg.board.rank_bands[0] }}", "{{ cfg.board.rank_bands[0] + 1 }}–{{ cfg.board.rank_bands[1] }}", "{{ cfg.board.rank_bands[1] + 1 }}–{{ cfg.board.rank_bands[2] }}", "{{ cfg.board.rank_bands[2] + 1 }}+"]
+  bandLabels: ["Top {{ cfg.board.rank_bands[0] }}", "{{ cfg.board.rank_bands[0] + 1 }}–{{ cfg.board.rank_bands[1] }}", "{{ cfg.board.rank_bands[1] + 1 }}–{{ cfg.board.rank_bands[2] }}", "{{ cfg.board.rank_bands[2] + 1 }}+"],
+  checkpointLabels: ["17:00", "23:00", "06:00", "10:00"]
 };
 </script>
 <script src="{{ url_for('static', filename='board.js') }}"></script>

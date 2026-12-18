@@ -89,11 +89,14 @@ def create_app(cfg=None, db_file=None):
             d["spark_max"] = max(buckets) if buckets else 0
             d["last_commit_at"] = config.fmt_kt(latest[0], "%d %b %H:%M:%S") + " NPT" if latest else "—"
             d["last_commit_by"] = latest[1] if latest else ""
-            cp = db.row(conn, "SELECT COUNT(*) AS n FROM checkpoints WHERE team_id=? AND taken_at IS NOT NULL",
-                        (d["id"],))["n"]
+            cp_total = len(cfg["scoring"]["checkpoints"]["at"])
+            cp_rows = {r["key"]: r["taken_at"] for r in
+                       db.rows(conn, "SELECT key, taken_at FROM checkpoints WHERE team_id=?", (d["id"],))}
+            cp_flags = [bool(cp_rows.get(k)) for k in range(cp_total)]
             d["commits_last_hour"] = last_hour
-            d["checkpoints_hit"] = cp
-            d["checkpoint_total"] = len(cfg["scoring"]["checkpoints"]["at"])
+            d["checkpoints_hit"] = sum(cp_flags)
+            d["checkpoint_total"] = cp_total
+            d["checkpoint_flags"] = cp_flags
             d["band"] = band_for(i, bands)
             d["position"] = i
             out.append(d)
@@ -130,7 +133,9 @@ def create_app(cfg=None, db_file=None):
             "teams": [
                 {"name": t["name"], "commits_last_hour": t["commits_last_hour"],
                  "checkpoints_hit": t["checkpoints_hit"],
-                 "checkpoint_total": t["checkpoint_total"], "band": t["band"]}
+                 "checkpoint_total": t["checkpoint_total"],
+                 "checkpoint_flags": t["checkpoint_flags"],
+                 "spark": t["spark"], "band": t["band"]}
                 for t in teams if not t["disqualified"]
             ],
         }
