@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome — Catalyst 2026 live code time</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="/forms.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span> Catalyst 2026 · Live code time</div>
+  <a href="/live">← Live board</a>
+</header>
+<div class="wrap">
+  <main class="card">
+    <div class="eyebrow">One last step</div>
+    <h1>Set up your live profile</h1>
+    <p class="lead">You are connected to WakaTime. Pick the display name and team shown on the public live board. You can change both later at <a href="/me">your settings</a>.</p>
+    {{{error_block}}}
+    <form method="post" action="/welcome" class="stack" autocomplete="off">
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      {{{username_field}}}
+      <label>Display name
+        <span class="hint">Shown on the board. Max 40 characters.</span>
+        <input name="display_name" value="{{display_name}}" maxlength="40" required>
+      </label>
+      <fieldset>
+        <legend>Team</legend>
+        <label>Pick an existing team
+          <select name="team_id">
+            <option value="">— choose a team —</option>
+            {{{team_options}}}
+          </select>
+        </label>
+        <div class="or">or</div>
+        <label>Create a new team
+          <span class="hint">If filled in, this is used instead of the picker above.</span>
+          <input name="team_name" value="{{team_name}}" maxlength="40" placeholder="e.g. Koshi Coders">
+        </label>
+      </fieldset>
+      <div class="actions">
+        <button type="submit" class="btn primary">Join the live board</button>
+        <a class="btn ghost" href="/live">Skip for now</a>
+      </div>
+    </form>
+    <p class="fine">We read only your WakaTime coding durations and heartbeats and clip them to the Catalyst 2026 event window. Your WakaTime API key is never shared with us. Disconnect any time from <a href="/me">your settings</a>.</p>
+  </main>
+</div>
+</body>
+</html>

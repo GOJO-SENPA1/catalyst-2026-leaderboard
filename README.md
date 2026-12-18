@@ -265,9 +265,9 @@ tests/
 - **SQLite** in one file; **Flask**; one background worker thread inside the server process
   (or `python -m app.worker` standalone). Small enough to debug at 3 AM.
 - **Admin auth** is HTTP Basic with env credentials (defaults `admin`/`catalyst` — change them).
-- **"Commits in the last hour"** counts commits authored within 60 minutes before the current
-  clock. With `CATALYST_NOW` pinned, the whole board behaves as if it were that time.
-- **Public board** shows team name, commits in the last hour, checkpoints hit (x/4) and a rank
+- **"Commits · last 5 min"** counts commits authored within the last 5 minutes before the current
+  clock (set `board.recent_window_minutes` to change). With `CATALYST_NOW` pinned, the whole board behaves as if it were that time.
+- **Public board** shows team name, commits in the last 5 minutes, checkpoints hit (x/4) and a rank
   band only. No scores, no flags, no member data. Two judges' confirmations are stored as judge
   ids; the DQ form requires two different ids and a reason.
 - **Run check** needs `unshare` for the no-network sandbox; without it, it records "not run"

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Catalyst 2026 live code time</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="/forms.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span> Catalyst 2026 · Live code time · Admin</div>
+  <span><a href="/live">← Live board</a> · <a href="/me">My settings</a></span>
+</header>
+<div class="wrap wide">
+  <main class="card">
+    <div class="eyebrow">Organizers only</div>
+    <h1>Live admin</h1>
+    <p class="lead">Team cleanup, participant visibility and WakaTime sync health. Signed in as <b>{{admin_name}}</b>{{admin_username_suffix}}.</p>
+    {{{flash}}}
+    <div class="summary-grid">{{{summary}}}</div>
+
+    <section class="section">
+      <div class="section-head"><h2>Sync and token errors</h2><span class="count">{{error_count}} account(s) need attention</span></div>
+      {{{error_rows}}}
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Teams</h2><span class="count">{{team_count}} active team(s)</span></div>
+      {{{team_rows}}}
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Participants</h2><span class="count">{{user_count}} participant(s)</span></div>
+      {{{user_rows}}}
+    </section>
+
+    <p class="fine">Admin actions are advisory and immediate. Merge moves every member of the source team into the target team and retires the source name. Delete moves members to “No team”. Hiding removes someone from the public board without revoking their WakaTime connection. Times shown in {{timezone}}.</p>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalyst 2026 — Live code time</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="/live.css">
+</head>
+<body>
+<header class="bar">
+  <div class="who"><span class="dot" id="live-dot"></span> Arniko Hack Club · Live code time</div>
+  <div class="right-bar">
+    <span class="conn" id="conn-state">connecting…</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main>
+  <section class="head">
+    <div class="left">
+      <div class="eyebrow">Catalyst 2026 · Live code time</div>
+      <h1>Who is building right now</h1>
+      <p class="sub" id="event-line">Saptakoshi Party Palace, Biratnagar · 19–20 December 2026</p>
+    </div>
+    <div class="right">
+      <div class="rank-label">Ranked by WakaTime code time inside the event window</div>
+      <div class="updated">Updated <span id="updated">…</span> · <span id="updated-clock">--:--</span> NPT</div>
+      <a class="connect-btn" href="/auth/wakatime">Connect WakaTime →</a>
+    </div>
+  </section>
+
+  <section class="now" aria-labelledby="now-title">
+    <div class="now-head">
+      <h2 id="now-title">Now coding</h2>
+      <span class="now-count" id="now-count">0 active</span>
+    </div>
+    <div class="now-strip" id="now-strip">
+      <div class="empty-note">Nobody is coding right now.</div>
+    </div>
+  </section>
+
+  <section class="controls" aria-label="Filters">
+    <div class="tabs" role="tablist" aria-label="View">
+      <button class="tab on" id="tab-individuals" role="tab" aria-selected="true" data-tab="individuals">Individuals</button>
+      <button class="tab" id="tab-teams" role="tab" aria-selected="false" data-tab="teams">Teams</button>
+    </div>
+    <div class="filters">
+      <label>Team
+        <select id="filter-team"><option value="">All teams</option></select>
+      </label>
+      <label>Editor
+        <select id="filter-editor"><option value="">All editors</option></select>
+      </label>
+      <label class="search-label">Search
+        <input id="filter-search" type="search" placeholder="Name or team" autocomplete="off">
+      </label>
+    </div>
+  </section>
+
+  <section class="board" id="panel-individuals">
+    <table>
+      <thead>
+        <tr>
+          <th class="c-rank">#</th>
+          <th class="c-who">Participant</th>
+          <th class="c-status">Now</th>
+          <th class="c-time">Code time</th>
+          <th class="c-share">Editors</th>
+        </tr>
+      </thead>
+      <tbody id="rows-individuals">
+        <tr class="empty"><td colspan="5">Loading the live board…</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="board hidden" id="panel-teams">
+    <table>
+      <thead>
+        <tr>
+          <th class="c-rank">#</th>
+          <th class="c-team">Team</th>
+          <th class="c-time">Combined time</th>
+          <th class="c-num">Members</th>
+          <th class="c-num">Active</th>
+          <th class="c-top">Top contributor</th>
+          <th class="c-share">Editors</th>
+        </tr>
+      </thead>
+      <tbody id="rows-teams">
+        <tr class="empty"><td colspan="7">Loading the live board…</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Code time only, from WakaTime · inside the event window · <a href="/me">My settings</a> · <a href="https://catalyst-2026-320.netlify.app/">Main board</a> · <a href="https://catalyst-2026-320.netlify.app/join.html">Join the room →</a></span>
+  <span>Totals change only when WakaTime syncs. Times shown in NPT.</span>
+</footer>
+
+<script src="/live.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My settings — Catalyst 2026 live code time</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="/forms.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span> Catalyst 2026 · Live code time</div>
+  <a href="/live">← Live board</a>
+</header>
+<div class="wrap">
+  <main class="card">
+    <div class="eyebrow">Your live profile</div>
+    <h1>My settings</h1>
+    <p class="lead">Signed in with WakaTime. Changes apply to the public live board immediately.</p>
+    {{{flash}}}
+    {{{error_block}}}
+    <form method="post" action="/me" class="stack" autocomplete="off">
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      {{{username_field}}}
+      <label>Display name
+        <span class="hint">Shown on the board. Max 40 characters.</span>
+        <input name="display_name" value="{{display_name}}" maxlength="40" required>
+      </label>
+      <fieldset>
+        <legend>Team</legend>
+        <label>Current team
+          <select name="team_id">
+            <option value="">— no team —</option>
+            {{{team_options}}}
+          </select>
+        </label>
+        <div class="or">or</div>
+        <label>Create and switch to a new team
+          <span class="hint">If filled in, this is used instead of the picker above.</span>
+          <input name="team_name" value="" maxlength="40" placeholder="e.g. Koshi Coders">
+        </label>
+      </fieldset>
+      <label class="check">
+        <input type="checkbox" name="show_project" value="1" {{show_project_checked}}>
+        <span>Show my current project name on the public board<span class="hint">Off by default. Your editor, language and coding time are shown either way.</span></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="opted_out" value="1" {{opted_out_checked}}>
+        <span>Hide me from the public leaderboard<span class="hint">Removes you from the individuals list, Now coding, team totals and editor breakdowns. Your data keeps syncing so you can come back.</span></span>
+      </label>
+      <div class="actions">
+        <button type="submit" class="btn primary">Save changes</button>
+        <a class="btn ghost" href="/live">Back to the board</a>
+      </div>
+    </form>
+
+    <div class="danger-zone">
+      <h2>Disconnect WakaTime</h2>
+      <p>Revokes this app's token at WakaTime and deletes your profile, team membership and coding totals from this service. You can reconnect later as a new participant.</p>
+      <form method="post" action="/me/disconnect">
+        <input type="hidden" name="_csrf" value="{{csrf}}">
+        <button type="submit" class="btn danger">Disconnect and delete my data</button>
+      </form>
+    </div>
+
+    <p class="fine">{{{footer_links}}}</p>
+  </main>
+</div>
+</body>
+</html>

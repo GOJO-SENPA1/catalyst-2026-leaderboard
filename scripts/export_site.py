@@ -2,7 +2,7 @@
 """Export the public board JSON for the static Netlify site.
 
 Reads catalyst.db (or --db), writes site/board.json with activity-only data:
-team name, commits in the last hour, checkpoints hit, rank band. No scores,
+team name, commits in the last 5 minutes, checkpoints hit, rank band. No scores,
 no flags, no member data. Respects CATALYST_NOW like the Flask app.
 
 Usage: python scripts/export_site.py [--db catalyst.db] [--out site]
@@ -28,7 +28,8 @@ def ranked(conn, cfg, now):
         ORDER BY total DESC, t.name COLLATE NOCASE ASC
     """).fetchall()
     window_start, window_end = config.window(cfg)
-    hour_ago = now.timestamp() - 3600
+    recent_seconds = cfg["board"].get("recent_window_minutes", 5) * 60
+    hour_ago = now.timestamp() - recent_seconds
     bands = cfg["board"]["rank_bands"]
     out = []
     bucket_seconds = cfg["scoring"]["rhythm"]["bucket_minutes"] * 60
@@ -53,7 +54,7 @@ def ranked(conn, cfg, now):
         band = band_for(i, bands)
         out.append({
             "name": r["name"],
-            "commits_last_hour": last_hour,
+            "commits_recent": last_hour,
             "checkpoints_hit": cp,
             "checkpoint_total": cp_total,
             "checkpoint_flags": cp_flags,
@@ -91,6 +92,7 @@ def main(argv=None):
     payload = {
         "generated_at": config.iso(now),
         "refresh_seconds": cfg["board"]["refresh_seconds"],
+        "recent_window_minutes": cfg["board"].get("recent_window_minutes", 5),
         "event": {"name": cfg["event"]["name"], "venue": cfg["event"]["venue"],
                   "window_start": cfg["event"]["window_start"],
                   "window_end": cfg["event"]["window_end"]},

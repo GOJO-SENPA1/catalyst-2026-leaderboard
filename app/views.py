@@ -61,7 +61,8 @@ def create_app(cfg=None, db_file=None):
             ORDER BY t.disqualified ASC, total DESC, t.name COLLATE NOCASE ASC
         """)
         window_start, window_end = config.window(cfg)
-        hour_ago = now.timestamp() - 3600
+        recent_seconds = cfg["board"].get("recent_window_minutes", 5) * 60
+        hour_ago = now.timestamp() - recent_seconds
         out = []
         bands = cfg["board"]["rank_bands"]
         bucket_seconds = cfg["scoring"]["rhythm"]["bucket_minutes"] * 60
@@ -93,7 +94,7 @@ def create_app(cfg=None, db_file=None):
             cp_rows = {r["key"]: r["taken_at"] for r in
                        db.rows(conn, "SELECT key, taken_at FROM checkpoints WHERE team_id=?", (d["id"],))}
             cp_flags = [bool(cp_rows.get(k)) for k in range(cp_total)]
-            d["commits_last_hour"] = last_hour
+            d["commits_recent"] = last_hour
             d["checkpoints_hit"] = sum(cp_flags)
             d["checkpoint_total"] = cp_total
             d["checkpoint_flags"] = cp_flags
@@ -128,12 +129,13 @@ def create_app(cfg=None, db_file=None):
         payload = {
             "generated_at": config.iso(now),
             "refresh_seconds": cfg["board"]["refresh_seconds"],
+            "recent_window_minutes": cfg["board"].get("recent_window_minutes", 5),
             "event": {"name": cfg["event"]["name"], "venue": cfg["event"]["venue"],
                       "window_start": cfg["event"]["window_start"],
                       "window_end": cfg["event"]["window_end"]},
             "as_of": config.iso(now),
             "teams": [
-                {"name": t["name"], "commits_last_hour": t["commits_last_hour"],
+                {"name": t["name"], "commits_recent": t["commits_recent"],
                  "checkpoints_hit": t["checkpoints_hit"],
                  "checkpoint_total": t["checkpoint_total"],
                  "checkpoint_flags": t["checkpoint_flags"],

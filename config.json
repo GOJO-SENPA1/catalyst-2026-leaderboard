@@ -94,7 +94,8 @@
       10,
       25,
       50
-    ]
+    ],
+    "recent_window_minutes": 5
   },
   "admin": {
     "require_two_judges": true

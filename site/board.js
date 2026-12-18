@@ -66,14 +66,15 @@
     } else {
       var next = {};
       rowsEl.innerHTML = teams.map(function (t) {
-        var key = [t.commits_last_hour, t.checkpoints_hit, t.band].join("|");
+        var n = (t.commits_recent !== undefined ? t.commits_recent : t.commits_last_hour) || 0;
+        var key = [n, t.checkpoints_hit, t.band].join("|");
         var changed = lastSnapshot[t.name] !== undefined && lastSnapshot[t.name] !== key;
         next[t.name] = key;
         return (
           '<tr class="' + (changed ? "updated-row" : "") + '">' +
             '<td class="team">' + esc(t.name) + '</td>' +
             '<td class="spark">' + sparkSvg(t.spark) + '</td>' +
-            '<td class="col-num commits' + (t.commits_last_hour ? "" : " zero") + '">' + t.commits_last_hour + '</td>' +
+            '<td class="col-num commits' + (n ? "" : " zero") + '">' + n + '</td>' +
             '<td class="col-cp">' + cpDots(t.checkpoint_flags, t.checkpoint_total, t.checkpoints_hit) + '</td>' +
             '<td class="col-band"><span class="' + bandClass(t.band) + '">' + esc(t.band) + '</span></td>' +
           '</tr>'
