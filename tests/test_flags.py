@@ -134,3 +134,23 @@ def test_ignore_flag(conn, cfg, start):
 def json_loads(text):
     import json
     return json.loads(text)
+
+
+def test_flag_fork_of_outside_repo_is_repo_not_created_by_us(conn, cfg, start):
+    tid = mk_team(conn, cfg, start, name="Outside Fork", slug="team-outside-fork",
+                  repo_fork=1, repo_parent="someone-else/random-repo")
+    add_commit(conn, tid, start + timedelta(hours=1), "alice")
+    names = rule_names(conn, tid, cfg, start + timedelta(hours=2))
+    assert "repo_not_created_by_us" in names
+    assert "fork_of_team_repo" not in names
+
+
+def test_flag_secret_scanning_alert(conn, cfg, start):
+    tid = mk_team(conn, cfg, start)
+    add_commit(conn, tid, start + timedelta(hours=1), "alice")
+    ingest.record_event(conn, tid, "secret_scanning", {"alerts": [
+        {"number": 1, "secret_type": "github_personal_access_token", "path": "config.py", "state": "open"}]})
+    names = rule_names(conn, tid, cfg, start + timedelta(hours=2))
+    assert "committed_secrets" in names
+    f = [x for x in flags.flags_for_team(conn, tid) if x["rule"] == "committed_secrets"][0]
+    assert "GitHub secret scanning" in f["explanation"] and "Rotate" in f["explanation"]

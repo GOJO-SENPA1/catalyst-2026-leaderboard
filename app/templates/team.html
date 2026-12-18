@@ -39,7 +39,7 @@
   <div class="stat"><div class="k">Consistency /{{ cfg.scoring.weights.consistency }}</div>
     <div class="v">{{ '%.1f' | format(score.consistency if score else 0) }}</div>
     {% set c = detail.get('consistency') or {} %}
-    <div class="d">files {{ c.file_overlap if c.file_overlap is defined else '—' }} · lines {{ c.line_overlap if c.line_overlap is defined else '—' }}{% if c.penalty %} · {{ c.penalty }}{% endif %}</div></div>
+    <div class="d">{% if c.file_overlap is defined %}files {{ '%.0f' | format(c.file_overlap * 100) }}% · lines {{ '%.0f' | format(c.line_overlap * 100) }}%{% else %}—{% endif %}{% if c.penalty %} · {{ c.penalty }}{% endif %}</div></div>
 </div>
 
 <h2>Checkpoints</h2>
@@ -60,6 +60,26 @@
   {% endfor %}
   </tbody>
 </table>
+
+<h2>MVP → final diff</h2>
+{% if mvp_diff %}
+<table class="data">
+  <thead><tr><th>File at 17:00</th><th class="num">MVP lines</th><th class="num">Final lines</th><th class="num">Lines kept</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for d in mvp_diff %}
+    <tr>
+      <td class="mono">{{ d.path }}</td>
+      <td class="num">{{ d.mvp_lines }}</td>
+      <td class="num">{{ d.final_lines if d.final_lines is not none else '—' }}</td>
+      <td class="num">{{ '%.0f' | format(d.kept_pct * 100) }}%</td>
+      <td><span class="chip {{ 'ok' if d.status == 'kept' else ('warn' if d.status == 'changed' else 'serious') }}">{{ d.status }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="small">No MVP snapshot or final snapshot to compare.</p>
+{% endif %}
 
 <h2>Flags · {{ flags | length }}</h2>
 <p class="small">A flag never changes the score. Two different judge ids must confirm a flag before any disqualification; until then it reads unresolved.</p>

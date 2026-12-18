@@ -170,9 +170,13 @@ def create_app(cfg=None, db_file=None):
         polls = [dict(r) for r in db.rows(conn, "SELECT * FROM poll_log ORDER BY id DESC LIMIT 12")]
         activity = {r["kind"]: dict(r) for r in
                     db.rows(conn, "SELECT * FROM repo_activity WHERE team_id=?", (team_id,))}
+        data = score_mod.load_team_data(conn, team_id, cfg)
+        mvp_i = cfg["scoring"]["consistency"]["mvp_checkpoint"]
+        final_i = cfg["scoring"]["consistency"]["final_checkpoint"]
+        mvp_diff = score_mod.mvp_file_diff(data["snapshots"][mvp_i], data["snapshots"][final_i])
         return render_template("team.html", cfg=cfg, team=team, members=members, commits=commits,
                                score=score, detail=detail, checkpoints=cps, flags=team_flags,
-                               polls=polls, activity=activity)
+                               polls=polls, activity=activity, mvp_diff=mvp_diff)
 
     @app.post("/admin/flag/<int:flag_id>")
     @admin_required

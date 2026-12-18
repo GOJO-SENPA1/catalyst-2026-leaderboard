@@ -223,6 +223,9 @@ class Poller:
 
         head = listing[0]["sha"] if listing else None
         tree_sha = None
+        prev_head = team["head_sha"]
+        if prev_head and head and prev_head != head:
+            record_event(self.conn, team["id"], "push", {"from": prev_head, "to": head}, now=now)
         if head:
             try:
                 commit_detail = self.gh.commit_detail(full, head)
@@ -262,6 +265,21 @@ class Poller:
                              for i in issues], now=now)
         except Exception:
             pass  # community data is a nicety; never fail a poll over it
+        if hasattr(self.gh, "secret_scanning_alerts"):
+            try:
+                alerts = self.gh.secret_scanning_alerts(full) or []
+                if alerts:
+                    record_event(self.conn, team["id"], "secret_scanning", {
+                        "alerts": [{"number": a.get("number"),
+                                    "secret_type": a.get("secret_type") or a.get("type"),
+                                    "path": a.get("first_location_detected", {}).get("path")
+                                    if isinstance(a.get("first_location_detected"), dict)
+                                    else a.get("path"),
+                                    "state": a.get("state")}
+                                   for a in alerts[:50]]
+                    }, now=now)
+            except Exception:
+                pass  # API 404/403 when scanning is off for the repo
 
     @staticmethod
     def _summary_commit(item):

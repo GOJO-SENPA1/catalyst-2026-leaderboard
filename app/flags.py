@@ -39,6 +39,18 @@ def rule_repo_not_created_by_us(team, members, commits, cfg, ctx):
     out = []
     org = (cfg["event"].get("github_org") or "").lower()
     full = (team.get("repo_full_name") or "").lower()
+    team_repos = {(o.get("repo_full_name") or "").lower() for o in ctx.get("other_teams", [])}
+    parent = (team.get("repo_parent") or "").lower()
+    if team.get("repo_fork") and (not parent or parent not in team_repos):
+        out.append({
+            "rule": "repo_not_created_by_us",
+            "fingerprint": _fp("fork", parent or "unknown"),
+            "evidence": {"repo": team.get("repo_full_name"), "parent": team.get("repo_parent"),
+                         "fork": True},
+            "explanation": "This repo is a fork of %s, a repo outside the Catalyst 2026 org. "
+                           "Forked or outside code is not built here in the window."
+                           % (team.get("repo_parent") or "another repo"),
+        })
     submitted = (team.get("submitted_repo") or "").strip().strip("/").lower()
     if submitted and full and submitted != full:
         out.append({
@@ -70,15 +82,15 @@ def rule_repo_not_created_by_us(team, members, commits, cfg, ctx):
 
 def rule_fork_of_team_repo(team, members, commits, cfg, ctx):
     out = []
-    if team.get("repo_fork"):
-        parent = team.get("repo_parent")
+    team_repos = {(o.get("repo_full_name") or "").lower() for o in ctx.get("other_teams", [])}
+    parent = (team.get("repo_parent") or "")
+    if team.get("repo_fork") and parent and parent.lower() in team_repos:
         out.append({
             "rule": "fork_of_team_repo",
-            "fingerprint": _fp("fork", parent or "unknown"),
+            "fingerprint": _fp("fork", parent),
             "evidence": {"repo": team.get("repo_full_name"), "parent": parent,
                          "fork": True},
-            "explanation": "This repo is a fork%s. Forked work is not built in the event window."
-                           % (" of " + parent if parent else ""),
+            "explanation": "This repo is a fork of another Catalyst 2026 team's repo (%s)." % parent,
         })
     tree = team.get("tree_sha")
     if tree:
@@ -188,6 +200,21 @@ def rule_non_team_pusher(team, members, commits, cfg, ctx):
 def rule_committed_secrets(team, members, commits, cfg, ctx):
     out = []
     patterns = [(p["name"], re.compile(p["regex"])) for p in cfg["flags"]["secrets_patterns"]]
+    for ev in ctx.get("events", []):
+        if ev["kind"] == "secret_scanning":
+            try:
+                alerts = __import__("json").loads(ev["payload"] or "{}").get("alerts") or []
+            except Exception:
+                alerts = []
+            for a in alerts:
+                out.append({
+                    "rule": "committed_secrets",
+                    "fingerprint": _fp("ghsa", a.get("number"), a.get("secret_type"), a.get("path")),
+                    "evidence": {"source": "github_secret_scanning", "alert": a},
+                    "explanation": "GitHub secret scanning raised an alert: %s in %s. Rotate the key now; "
+                                   "deleting the commit is not enough."
+                                   % (a.get("secret_type") or "secret", a.get("path") or "the repo"),
+                })
     for c in commits:
         for f in c.get("files", []):
             patch = f.get("patch") or ""

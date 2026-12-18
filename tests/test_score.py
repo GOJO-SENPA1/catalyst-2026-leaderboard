@@ -105,3 +105,13 @@ def test_score_is_deterministic_when_reprocessed(conn, cfg, team, start):
     assert s1 == s3
     assert 0 <= s1["total"] <= 100
     assert s1["total"] == round(s1["rhythm"] + s1["teamwork"] + s1["checkpoints"] + s1["consistency"], 4)
+
+
+def test_mvp_file_diff(cfg):
+    mvp = {"files": {"a.py": {"lines": 2, "content": "x=1\ny=2"},
+                     "b.py": {"lines": 2, "content": "p=1\nq=2"}}}
+    final = {"files": {"a.py": {"lines": 3, "content": "x=1\ny=2\nz=3"},
+                       "c.py": {"lines": 5, "content": "new"}}}
+    rows = {r["path"]: r for r in score.mvp_file_diff(mvp, final)}
+    assert rows["a.py"]["status"] == "kept" and rows["a.py"]["kept_pct"] == 1.0
+    assert rows["b.py"]["status"] == "removed" and rows["b.py"]["final_lines"] is None

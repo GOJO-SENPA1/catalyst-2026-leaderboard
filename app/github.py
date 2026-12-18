@@ -178,6 +178,10 @@ class GitHub:
     def issues(self, full_name):
         return self.get("/repos/%s/issues" % full_name, {"state": "all", "per_page": 100})
 
+    def secret_scanning_alerts(self, full_name):
+        return self.get("/repos/%s/secret-scanning/alerts" % full_name,
+                        {"state": "open", "per_page": 100})
+
     def get_file(self, full_name, path):
         return self.get("/repos/%s/contents/%s" % (full_name, path))
 

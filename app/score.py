@@ -192,6 +192,31 @@ def compute_consistency(snap_mvp, snap_final, cfg):
     }
 
 
+def mvp_file_diff(snap_mvp, snap_final):
+    """Per-file view of the MVP -> final comparison, for the admin page."""
+    if not snap_mvp or not snap_final:
+        return []
+    final_files = snap_final.get("files") or {}
+    rows = []
+    for path, f in sorted((snap_mvp.get("files") or {}).items()):
+        old_lines = (f.get("content") or "").splitlines()
+        entry = {"path": path, "mvp_lines": f.get("lines") or 0, "final_lines": None,
+                 "matched_lines": 0, "kept_pct": 0.0, "status": "removed"}
+        nf = final_files.get(path)
+        if nf is not None:
+            new_lines = (nf.get("content") or "").splitlines()
+            matched = _matching_lines(old_lines, new_lines) if old_lines else 0
+            if not old_lines:
+                pct = 1.0
+            else:
+                pct = matched / len(old_lines)
+            status = "kept" if pct >= 0.999 else ("changed" if matched else "rewritten")
+            entry.update(final_lines=nf.get("lines") or 0, matched_lines=matched,
+                         kept_pct=round(pct, 3), status=status)
+        rows.append(entry)
+    return rows
+
+
 # ---- orchestration -------------------------------------------------
 def load_team_data(conn, team_id, cfg):
     team = db.row(conn, "SELECT * FROM teams WHERE id=?", (team_id,))

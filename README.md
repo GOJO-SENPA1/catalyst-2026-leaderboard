@@ -66,9 +66,10 @@ GitHub org, template repo, event window, weights and every threshold live in `co
    (`config.json → event.github_org`), adds members as collaborators, and stores the repo
    creation timestamp. That timestamp is the authoritative kickoff marker.
 2. **Poller** (`app/worker.py`, every 120 s) reads per repo: metadata (fork/tree), commits,
-   commit details (files + patches), and pull requests + issues (counts and titles, throttled to
-   every 10 minutes and stored in `repo_activity`). Push/force-push is detected as commits that
-   were seen before and are no longer on the branch. All GETs use ETag revalidation, back off on
+   commit details (files + patches), push events (head changes), pull requests + issues (counts
+   and titles, throttled to 10 minutes in `repo_activity`), and GitHub secret-scanning alerts
+   where the repo has them. Force push / history rewrite is detected as commits that were seen
+   before and are no longer on the branch. All GETs use ETag revalidation, back off on
    403/429, and log every poll in `poll_log`. Ingestion is idempotent on `(team, sha)`.
 3. **Checkpoints** (`app/checkpoints.py`) snapshot each repo at four fixed times: 17:00, 23:00,
    06:00 and 10:00 NPT (the last is after the window, the final state). Each stores files, lines,
@@ -110,6 +111,8 @@ Compares the 17:00 snapshot (MVP cut) with the final 10:00 snapshot.
 - `file_overlap` = files present at 17:00 that still exist at final.
 - `line_overlap` = lines written at 17:00 that still appear in the final file (difflib matching blocks).
 - `persist = 0.5 × file_overlap + 0.5 × line_overlap`; `score = 20 × persist`.
+- The admin team page shows the MVP-to-final diff per file (lines at 17:00, lines at final,
+  lines kept %, status: kept / changed / rewritten / removed).
 - `mvp_vanished`: persist < 10% → 0.
 - `final_appeared_from_nowhere`: >70% of final lines are new after the cut, line overlap <20% and
   final ≥ 300 lines → score halved.
@@ -124,13 +127,13 @@ one-line plain-English explanation, every judge action with timestamp.
 
 | Rule | Severity | Fires when |
 |---|---|---|
-| `repo_not_created_by_us` | serious | submitted repo ≠ kickoff-created repo, or repo sits outside the event org |
-| `fork_of_team_repo` | serious | repo is a GitHub fork, or its git tree is identical to another team's |
+| `repo_not_created_by_us` | serious | submitted repo ≠ kickoff-created repo, repo sits outside the event org, or it is a fork of an outside repo |
+| `fork_of_team_repo` | serious | repo is a GitHub fork of another Catalyst team's repo, or its git tree is identical to another team's |
 | `commits_before_kickoff` | warn | author date or committer date earlier than repo creation; explains which field triggered |
 | `giant_first_commit` | warn | first commit ≥ 40 files or ≥ 1,500 lines (config) |
 | `force_push_or_history_rewrite` | serious | a previously seen commit is no longer on the branch |
 | `non_team_pusher` | warn | commit author account is not on the roster |
-| `committed_secrets` | serious | diff matches a key/token pattern; says **rotate**, not just delete |
+| `committed_secrets` | serious | diff matches a key/token pattern, or GitHub secret scanning raised an alert; says **rotate**, not just delete |
 | `inactive_member` | info | rostered member has zero commits at the 23:00 checkpoint |
 
 Honest caveat, printed in the admin UI: **copy-pasting someone else's code into a fresh repo
@@ -146,10 +149,37 @@ lines of output. **Run failures are information for judges, never a penalty.**
 
 ## Config (`config.json`)
 
-Everything tunable is here: event window/org/template, poll interval, weights, rhythm buckets and
-early window, teamwork share threshold, checkpoint times and increment thresholds, consistency
-thresholds, flag thresholds (giant commit, inactive time, secret regexes), run-check mode/timeout,
-board refresh + rank bands, admin two-judge rule.
+Every threshold and weight lives here. `scoring.weights` sum to 100.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `event.window_start` / `window_end` | 19 Dec 09:00 / 20 Dec 09:00 +05:45 | The event window, in Kathmandu time. Stored as UTC. |
+| `event.github_org` | `catalyst-2026` | The one org every team repo lives in. |
+| `event.template_repo` | `catalyst-2026/team-template` | Template used by `kickoff.py`. |
+| `poll.interval_seconds` | `120` | Poller cadence (every 2 minutes). |
+| `poll.max_pages` / `per_page` | 10 / 100 | Commit list pagination limit. |
+| `poll.collect_pulls_issues` / `pulls_issues_every_seconds` | true / 600 | Throttle for PRs, issues and secret-scanning alerts. |
+| `scoring.weights.{rhythm,teamwork,checkpoints,consistency}` | 30 / 20 / 30 / 20 | Component weights out of 100. |
+| `scoring.rhythm.bucket_minutes` | `30` | 24 h = 48 buckets. |
+| `scoring.rhythm.early_window_hours` | `3` | Early bonus window after kickoff. |
+| `scoring.rhythm.early_full_buckets` | `3` | Early buckets needed for full early bonus. |
+| `scoring.rhythm.steady_share` | `0.8` | Share of the 30 points on coverage; rest on early bonus. |
+| `scoring.teamwork.meaningful_share` | `0.15` | A member's share counts as meaningful from 15%. |
+| `scoring.checkpoints.at` | 17:00, 23:00, 06:00, 10:00 +05:45 | The four snapshot times (last is after the window). |
+| `scoring.checkpoints.min_increment_abs` / `min_increment_share` | 10 / 0.01 | An increment is meaningful if ≥ 10 units or 1% of final size. |
+| `scoring.consistency.mvp_checkpoint` / `final_checkpoint` | 0 / 3 | Which snapshots are MVP and final. |
+| `scoring.consistency.vanish_threshold` | `0.10` | Persist below 10% = MVP vanished → 0. |
+| `scoring.consistency.burst_threshold` | `0.70` | >70% of final lines new after the MVP cut… |
+| `scoring.consistency.burst_max_line_overlap` | `0.20` | …and line overlap below 20%… |
+| `scoring.consistency.burst_min_final_lines` | `300` | …and final ≥ 300 lines = "from nowhere" → halve. |
+| `flags.giant_first_commit.files` / `lines` | 40 / 1500 | Giant first commit thresholds. |
+| `flags.inactive_at` | 19 Dec 23:00 +05:45 | Inactive-member flag checkpoint. |
+| `flags.secrets_patterns` | 6 regexes | Secret pattern set (GitHub tokens, OpenAI, AWS, Slack, private key, generic). |
+| `checkpoint_analysis.run_check` | `auto` | `auto`/`unshare`/`off`; no-network run at each checkpoint. |
+| `checkpoint_analysis.run_timeout_seconds` | `120` | Run-check timeout. |
+| `board.refresh_seconds` | `15` | Board auto-refresh without a page reload. |
+| `board.rank_bands` | `[10, 25, 50]` | Rank band edges: Top 10, 11–25, 26–50, 51+. |
+| `admin.require_two_judges` | true | Two distinct judge ids to confirm a flag. |
 
 ## Kickoff
 
@@ -182,10 +212,11 @@ no MVP, vanished MVP), commits, four checkpoints each, then scores and flags. De
 python -m pytest -q
 ```
 
-21 tests: idempotent ingestion and polling, history rewrite detection, each of the eight flags
-firing on a synthetic case (and a clean team firing none), the two-judge flag workflow, score
-components (spread vs dump, solo midpoint, skew, checkpoints, consistency cases), and score
-stability when the same data is re-processed.
+24 tests: idempotent ingestion and polling, history rewrite detection, each of the eight flags
+firing on a synthetic case (and a clean team firing none), fork-of-team vs fork-of-outside,
+secret-scanning alerts, the two-judge flag workflow, score components (spread vs dump, solo
+midpoint, skew, checkpoints, consistency cases, per-file MVP diff), and score stability when
+the same data is re-processed.
 
 ## Exports
 
