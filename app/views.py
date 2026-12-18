@@ -159,7 +159,8 @@ def create_app(cfg=None, db_file=None):
         name = request.form.get("name", "")
         team = request.form.get("team", "")
         conn = get_conn()
-        gh = GitHub(conn=conn) if config.TOKEN else None
+        # Read the token at request time so tests and .env changes are respected.
+        gh = GitHub(conn=conn) if os.environ.get("GITHUB_TOKEN") else None
         try:
             res = enroll_mod.enroll(conn, gh, cfg["event"]["github_org"], login, name, team)
         except ValueError as exc:
