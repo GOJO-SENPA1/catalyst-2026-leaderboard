@@ -47,6 +47,7 @@ jobs:
           git config user.name "catalyst-bot"
           git config user.email "catalyst-bot@users.noreply.github.com"
           if git ls-remote --exit-code origin data >/dev/null 2>&1; then
+            git fetch origin data:data --force
             git worktree add /tmp/data data
           else
             git worktree add -b data /tmp/data
