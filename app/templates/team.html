@@ -1,0 +1,124 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ team.name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('admin_index') }}">← Teams</a></div>
+
+<h1>{{ team.name }}
+  {% if team.disqualified %}<span class="chip dq">disqualified</span>{% endif %}
+</h1>
+<p class="sub mono">{{ team.repo_full_name or team.repo_slug }}
+  {% if team.repo_full_name %}· <a href="https://github.com/{{ team.repo_full_name }}" target="_blank" rel="noopener">github ↗</a>{% endif %}
+</p>
+<dl class="kv">
+  <dt>Kickoff (repo created)</dt><dd>{{ team.kickoff_at or '—' }}</dd>
+  <dt>Head</dt><dd class="mono">{{ team.head_sha or '—' }}</dd>
+  <dt>Tree</dt><dd class="mono">{{ team.tree_sha or '—' }}</dd>
+  <dt>Members</dt><dd>{% for m in members %}{{ m.github_login or m.email or '—' }}{% if not loop.last %} · {% endif %}{% else %}—{% endfor %}</dd>
+  <dt>Submitted repo</dt><dd class="mono">{{ team.submitted_repo or '—' }}</dd>
+  <dt>Commits ingested</dt><dd>{{ commits | length }}</dd>
+</dl>
+
+<div class="total">
+  <div><div class="lab">Total score · 0 to 100</div>
+    <div class="big">{{ '%.1f' | format(score.total if score else 0) }}</div></div>
+  <div class="small">Computed {{ score.computed_at if score else '—' }}<br>Components below; judges see why.</div>
+</div>
+
+<div class="grid">
+  <div class="stat"><div class="k">Rhythm /{{ cfg.scoring.weights.rhythm }}</div>
+    <div class="v">{{ '%.1f' | format(score.rhythm if score else 0) }}</div>
+    <div class="d">{{ (detail.get('rhythm') or {}).get('active_buckets', '—') }} / {{ (detail.get('rhythm') or {}).get('total_buckets', '—') }} buckets · early {{ (detail.get('rhythm') or {}).get('early_buckets', '—') }}</div></div>
+  <div class="stat"><div class="k">Teamwork /{{ cfg.scoring.weights.teamwork }}</div>
+    <div class="v">{{ '%.1f' | format(score.teamwork if score else 0) }}</div>
+    <div class="d">{{ (detail.get('teamwork') or {}).get('mode', '—') }}{% if (detail.get('teamwork') or {}).get('shares') %} · {{ (detail.get('teamwork') or {}).get('shares') }}{% endif %}</div></div>
+  <div class="stat"><div class="k">Checkpoints /{{ cfg.scoring.weights.checkpoints }}</div>
+    <div class="v">{{ '%.1f' | format(score.checkpoints if score else 0) }}</div>
+    <div class="d">sizes {{ (detail.get('checkpoints') or {}).get('sizes', '—') }}</div></div>
+  <div class="stat"><div class="k">Consistency /{{ cfg.scoring.weights.consistency }}</div>
+    <div class="v">{{ '%.1f' | format(score.consistency if score else 0) }}</div>
+    {% set c = detail.get('consistency') or {} %}
+    <div class="d">files {{ c.file_overlap if c.file_overlap is defined else '—' }} · lines {{ c.line_overlap if c.line_overlap is defined else '—' }}{% if c.penalty %} · {{ c.penalty }}{% endif %}</div></div>
+</div>
+
+<h2>Checkpoints</h2>
+<table class="data">
+  <thead><tr><th>When (scheduled)</th><th>Taken</th><th class="num">Files</th><th class="num">Lines</th><th class="num">Dirs</th><th>Runs</th><th>Run output (first 20 lines)</th></tr></thead>
+  <tbody>
+  {% for at in cfg.scoring.checkpoints.at %}
+    {% set cp = checkpoints | selectattr('key', 'equalto', loop.index0) | list | first %}
+    <tr>
+      <td>{{ at }}</td>
+      <td class="mono">{{ cp.taken_at if cp else '—' }}</td>
+      <td class="num">{{ cp.files if cp else '—' }}</td>
+      <td class="num">{{ cp.lines if cp else '—' }}</td>
+      <td class="num">{{ cp.dirs if cp else '—' }}</td>
+      <td>{% if cp and cp.run_ok == 1 %}<span class="chip ok">yes</span>{% elif cp and cp.run_ok == 0 %}<span class="chip warn">failed</span>{% else %}<span class="small">not run</span>{% endif %}</td>
+      <td class="small mono">{{ (cp.run_output if cp and cp.run_output else '') | truncate(400) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Flags · {{ flags | length }}</h2>
+<p class="small">A flag never changes the score. Two different judge ids must confirm a flag before any disqualification; until then it reads unresolved.</p>
+{% for f in flags %}
+<div class="flag {{ f.severity }}">
+  <div class="head">
+    <span class="rule">{{ f.rule }}</span>
+    <span class="chip {{ f.severity }}">{{ f.severity }}</span>
+    <span class="chip {{ f.status }}">{{ f.status }}</span>
+  </div>
+  <p>{{ f.explanation }}</p>
+  <details><summary>Evidence</summary><pre>{{ f.evidence_pretty }}</pre></details>
+  {% if f.actions %}
+    <p class="small">Actions: {% for a in f.actions %}{{ a.action }} by {{ a.judge }} ({{ a.at }}){% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}
+  <div class="actions">
+    <form method="post" action="{{ url_for('admin_flag_action', flag_id=f.id) }}">
+      <input type="hidden" name="action" value="confirm">
+      <input type="text" name="judge" placeholder="judge id" required>
+      <button type="submit">Confirm</button>
+    </form>
+    <form method="post" action="{{ url_for('admin_flag_action', flag_id=f.id) }}">
+      <input type="hidden" name="action" value="ignore">
+      <input type="text" name="judge" placeholder="judge id" required>
+      <button type="submit">Ignore</button>
+    </form>
+  </div>
+</div>
+{% else %}
+<p class="small">No flags for this team.</p>
+{% endfor %}
+
+<h2>Disqualification</h2>
+{% if team.disqualified %}
+<div class="banner bad">
+  Disqualified by {{ team.dq_judge1 }} and {{ team.dq_judge2 }} at {{ team.dq_at }}.<br>
+  Reason: {{ team.dq_reason }}
+</div>
+<form method="post" action="{{ url_for('admin_reinstate', team_id=team.id) }}">
+  <input type="text" name="judge" placeholder="judge id" required>
+  <button type="submit">Reinstate</button>
+</form>
+{% else %}
+<p class="small">Needs a required reason and two different judge ids.</p>
+<form class="dqform" method="post" action="{{ url_for('admin_disqualify', team_id=team.id) }}">
+  <input type="text" name="judge1" placeholder="first judge id" required>
+  <input type="text" name="judge2" placeholder="second judge id" required>
+  <button type="submit" class="danger">Mark disqualified</button>
+  <textarea name="reason" placeholder="Reason (required)" required></textarea>
+</form>
+{% endif %}
+
+<h2>Recent polls</h2>
+<table class="data">
+  <thead><tr><th>Started</th><th>Finished</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for p in polls %}
+    <tr><td class="mono">{{ p.started_at }}</td><td class="mono">{{ p.finished_at }}</td><td>{{ p.status }}</td></tr>
+  {% else %}
+    <tr><td colspan="3" class="small">No polls logged.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

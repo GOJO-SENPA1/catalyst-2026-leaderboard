@@ -1,0 +1,223 @@
+# Catalyst 2026 — Leaderboard + Fair-Play Tracker
+
+Live leaderboard and fair-play tracker for **Catalyst 2026**, a 24-hour AI hackathon run by
+Arniko Hack Club at Saptakoshi Party Palace, Biratnagar, Nepal.
+
+- **Event window:** Saturday 19 December 2026, 09:00 → Sunday 20 December 2026, 09:00,
+  Asia/Kathmandu (UTC+05:45). All timestamps are stored in UTC and displayed in Kathmandu time.
+- **Teams:** ~76 teams of 1–4, teenagers with laptops, shared venue wifi, little GitHub experience.
+  The system assumes people break things by accident.
+- **Read-only against team repos.** The app never writes to a team repo.
+- **Scores come from git history and repo contents only.** No keystroke, editor or coding-time
+  tracking of any kind. Flags are advisory and never change a score.
+
+## Quickstart (one command)
+
+```bash
+./run.sh                      # creates .venv, installs deps, starts server + worker on :8080
+```
+
+Then open:
+
+- Public board: http://localhost:8080/  (projector URL)
+- Admin (judges): http://localhost:8080/admin  (basic auth, default `admin` / `catalyst`)
+
+No data yet? For a demo with fake teams and commits:
+
+```bash
+python seed.py --reset                       # 24 fake teams, commits, checkpoints, flags
+CATALYST_NOW=2026-12-20T03:00:00Z ./run.sh   # view the seeded data as if it were 08:45 NPT on 20 Dec
+```
+
+For a live event: `cp .env.example .env`, fill `GITHUB_TOKEN`, run `python kickoff.py --csv teams.csv`,
+then `./run.sh`.
+
+## Environment variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GITHUB_TOKEN` | — | Poller + kickoff + secret scanning. Needs `repo` scope and org access. Never logged. |
+| `ADMIN_USER` / `ADMIN_PASSWORD` | `admin` / `catalyst` | Basic auth for `/admin`. Change before the event. |
+| `HOST` / `PORT` | `0.0.0.0` / `8080` | Server bind. |
+| `RUN_WORKER` | `1` | `0` = do not start the background poller inside the server. |
+| `CATALYST_NOW` | real clock | Pin the clock (ISO), for demos and tests. |
+| `CATALYST_DB` | `./catalyst.db` | SQLite path. |
+| `CATALYST_CONFIG` | `./config.json` | Config path. |
+
+GitHub org, template repo, event window, weights and every threshold live in `config.json`
+(see **Config** below).
+
+## Operator runbook (10 lines for event night)
+
+1. `export GITHUB_TOKEN=… ADMIN_PASSWORD=…` then `./run.sh`. Confirm http://HOST:8080/ loads on the projector.
+2. Admin → Teams: last poll banner is green. If red, check the token and run `python -m app.worker --once`.
+3. `tail -f` the server log; each worker cycle prints `cycle: {…}`. Errors never kill the loop.
+4. Checkpoints fire automatically at 17:00, 23:00, 06:00 and 10:00 NPT. Verify them on any team page.
+5. If wifi drops: the poller retries, and the gap shows in Admin → Poll log. Gaps are never scored as inactivity.
+6. Judges: open a team, read the flag and its evidence. Two different judge ids must `Confirm` before a DQ.
+7. Do not edit scores by hand; if something is wrong, fix the data or config and let it recompute.
+8. To disqualify: team page → reason + two judge ids. To undo: Reinstate.
+9. Export Admin → Standings CSV and Flags CSV for the judging sheet before closing.
+10. Back up: `cp catalyst.db backup-$(date +%H%M).db`. Do not restart the worker during a checkpoint minute.
+
+## How it works
+
+1. **Kickoff** (`kickoff.py`) creates one repo per team from the template in one GitHub org
+   (`config.json → event.github_org`), adds members as collaborators, and stores the repo
+   creation timestamp. That timestamp is the authoritative kickoff marker.
+2. **Poller** (`app/worker.py`, every 120 s) reads per repo: metadata (fork/tree), commits, and
+   commit details (files + patches). Push/force-push is detected as commits that were seen
+   before and are no longer on the branch. All GETs use ETag revalidation, back off on 403/429,
+   and log every poll in `poll_log`. Ingestion is idempotent on `(team, sha)`.
+3. **Checkpoints** (`app/checkpoints.py`) snapshot each repo at four fixed times: 17:00, 23:00,
+   06:00 and 10:00 NPT (the last is after the window, the final state). Each stores files, lines,
+   directories and file contents for text files; and a cheap run check.
+4. **Scores** (`app/score.py`, 0–100) and **flags** (`app/flags.py`) are recomputed after every
+   cycle. Scores are pure functions of stored rows: recomputing the same data gives the same numbers.
+5. **Views** (`app/views.py`): public board (auto-refreshing), admin (teams, team detail, flags,
+   overrides, exports), CSVs.
+
+## Scoring (0–100)
+
+Weights live in `config.json → scoring.weights` (defaults 30 / 20 / 30 / 20). Each component is
+shown separately in the admin view so judges see why a team ranks where it does.
+
+### A. Commit rhythm — 30 points
+
+The window is cut into 48 half-hour buckets.
+- `steady = 24 × (buckets with ≥1 commit) / 48`
+- `early = 6 × min(1, buckets with a commit in the first 3 hours after kickoff / 3)`
+- Score = steady + early. 200 commits in the last 20 minutes buys one bucket (~0.5).
+
+### B. Teamwork balance — 20 points
+
+- Solo team (1 rostered member): **10** (midpoint, neither advantaged nor punished).
+- Compute each contributing member's share of roster commits. Full marks when every contributing
+  member has at least `meaningful_share` (15%). `score = 20 × meaningful_contributors / contributors`.
+- Members with zero commits are **excluded** from the balance and raised as an `inactive_member` flag instead.
+- One contributing member among several (or zero commits): midpoint / zero respectively.
+
+### C. Checkpoint progress — 30 points
+
+At each of the four checkpoints, size = `lines + files`. An increment is meaningful when it is at
+least `max(10, 1% of final size)`. `score = 30 × meaningful_increments / 4`. Missing checkpoints
+(downtime) count as not-meaningful and are listed in the detail.
+
+### D. MVP-to-final consistency — 20 points
+
+Compares the 17:00 snapshot (MVP cut) with the final 10:00 snapshot.
+- `file_overlap` = files present at 17:00 that still exist at final.
+- `line_overlap` = lines written at 17:00 that still appear in the final file (difflib matching blocks).
+- `persist = 0.5 × file_overlap + 0.5 × line_overlap`; `score = 20 × persist`.
+- `mvp_vanished`: persist < 10% → 0.
+- `final_appeared_from_nowhere`: >70% of final lines are new after the cut, line overlap <20% and
+  final ≥ 300 lines → score halved.
+- No MVP at 17:00 (empty repo) → 0.
+
+## Fair-play flags
+
+All flags are advisory. **A flag never changes a score.** A flag is `unresolved` until two
+different judge ids confirm it; then it is `confirmed`. An admin can `ignore` a flag (one judge).
+Stored per flag: team, rule, severity, fingerprint, evidence (JSON with shas/timestamps/logins),
+one-line plain-English explanation, every judge action with timestamp.
+
+| Rule | Severity | Fires when |
+|---|---|---|
+| `repo_not_created_by_us` | serious | submitted repo ≠ kickoff-created repo, or repo sits outside the event org |
+| `fork_of_team_repo` | serious | repo is a GitHub fork, or its git tree is identical to another team's |
+| `commits_before_kickoff` | warn | author date or committer date earlier than repo creation; explains which field triggered |
+| `giant_first_commit` | warn | first commit ≥ 40 files or ≥ 1,500 lines (config) |
+| `force_push_or_history_rewrite` | serious | a previously seen commit is no longer on the branch |
+| `non_team_pusher` | warn | commit author account is not on the roster |
+| `committed_secrets` | serious | diff matches a key/token pattern; says **rotate**, not just delete |
+| `inactive_member` | info | rostered member has zero commits at the 23:00 checkpoint |
+
+Honest caveat, printed in the admin UI: **copy-pasting someone else's code into a fresh repo
+cannot be proven automatically.** That stays a judge call. The tool does not pretend otherwise.
+
+## Checkpoints, and "does it still run"
+
+Cheap and boring. At each checkpoint the repo is snapshotted. The run check detects
+`package.json` / `requirements.txt` / `go.mod` (or `.catalyst.json` `run_command`), installs
+from a lockfile when present, runs build/start with **no network** (`unshare -n`; if unavailable
+it records "not run" instead of guessing), a 120 s timeout, and stores ok/fail plus the first 20
+lines of output. **Run failures are information for judges, never a penalty.**
+
+## Config (`config.json`)
+
+Everything tunable is here: event window/org/template, poll interval, weights, rhythm buckets and
+early window, teamwork share threshold, checkpoint times and increment thresholds, consistency
+thresholds, flag thresholds (giant commit, inactive time, secret regexes), run-check mode/timeout,
+board refresh + rank bands, admin two-judge rule.
+
+## Kickoff
+
+```bash
+python kickoff.py --csv teams.csv --org catalyst-2026 --template catalyst-2026/team-template
+python kickoff.py --csv teams.csv --dry-run     # prints what it would do
+```
+
+`teams.csv`: `team,members,repo_slug` (`members` = semicolon-separated GitHub logins).
+Creates each repo from the template, adds collaborators, records `kickoff_at` from the repo's
+`created_at`. The template repo should hold: rules README, `.catalyst.json` with the team id and
+optional `run_command`, and a starter folder — nothing else.
+
+## Seed data
+
+```bash
+python seed.py --reset --teams 24
+```
+
+Generates fake teams (steady, late dump, solo, inactive member, giant first commit, pre-kickoff
+commit, committed secret, fork pair, non-team pusher, history rewrite, outside submitted repo,
+no MVP, vanished MVP), commits, four checkpoints each, then scores and flags. Deterministic.
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+21 tests: idempotent ingestion and polling, history rewrite detection, each of the eight flags
+firing on a synthetic case (and a clean team firing none), the two-judge flag workflow, score
+components (spread vs dump, solo midpoint, skew, checkpoints, consistency cases), and score
+stability when the same data is re-processed.
+
+## Exports
+
+- `/admin/export/standings.csv` — rank, team, repo, status, total, the four components, flag counts.
+- `/admin/export/flags.csv` — team, rule, severity, status, explanation, evidence JSON, confirmations, timestamps.
+
+## Layout
+
+```
+config.json          every threshold and weight
+run.sh               one command to run
+kickoff.py           create org repos from teams.csv
+seed.py              fake teams / commits / checkpoints for demos and tests
+app/
+  config.py          clock (CATALYST_NOW), timezone helpers, config loading
+  db.py, schema.sql  SQLite schema and helpers
+  github.py          REST client: ETag cache, backoff, rate-limit handling
+  ingest.py          idempotent ingestion + Poller
+  checkpoints.py     snapshots at four times + run check
+  score.py           the four score components
+  flags.py           the eight fair-play rules + judge workflow
+  worker.py          background loop: poll -> checkpoints -> scores -> flags
+  views.py           public board, API, admin, overrides, CSV exports
+  templates/, static/
+tests/
+```
+
+## Notes and defaults we picked
+
+- **SQLite** in one file; **Flask**; one background worker thread inside the server process
+  (or `python -m app.worker` standalone). Small enough to debug at 3 AM.
+- **Admin auth** is HTTP Basic with env credentials (defaults `admin`/`catalyst` — change them).
+- **"Commits in the last hour"** counts commits authored within 60 minutes before the current
+  clock. With `CATALYST_NOW` pinned, the whole board behaves as if it were that time.
+- **Public board** shows team name, commits in the last hour, checkpoints hit (x/4) and a rank
+  band only. No scores, no flags, no member data. Two judges' confirmations are stored as judge
+  ids; the DQ form requires two different ids and a reason.
+- **Run check** needs `unshare` for the no-network sandbox; without it, it records "not run"
+  rather than running untrusted code with network access.

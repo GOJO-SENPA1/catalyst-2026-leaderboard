@@ -1,0 +1,63 @@
+{% extends "admin_base.html" %}
+{% block title %}Teams{% endblock %}
+{% block content %}
+<h1>Teams</h1>
+<p class="sub">Scores are computed from git history and repo contents only. Flags are advisory and never change a score.</p>
+
+{% if poll_age is not none and poll_age > cfg.poll.interval_seconds * 3 %}
+<div class="banner bad">
+  Poller gap: the last poll finished {{ poll_age }}s ago (interval is {{ cfg.poll.interval_seconds }}s).
+  A gap in polling shows up here; it is never scored as inactivity.
+</div>
+{% elif last_poll %}
+<div class="banner ok">Last poll: {{ last_poll.finished_at }} · status {{ last_poll.status }}</div>
+{% else %}
+<div class="banner warn">No poll has run yet. Run <span class="mono">python -m app.worker --once</span> or start the server with the worker.</div>
+{% endif %}
+
+<table class="data">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Team</th>
+      <th class="num">Total</th>
+      <th class="num">Rhythm /{{ cfg.scoring.weights.rhythm }}</th>
+      <th class="num">Teamwork /{{ cfg.scoring.weights.teamwork }}</th>
+      <th class="num">Checkpoints /{{ cfg.scoring.weights.checkpoints }}</th>
+      <th class="num">Consistency /{{ cfg.scoring.weights.consistency }}</th>
+      <th>Flags</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for t in teams %}
+    {% set fl = flags_by_team.get(t.id, []) %}
+    {% set open_n = fl | selectattr('status', 'equalto', 'unresolved') | list | length %}
+    {% set conf_n = fl | selectattr('status', 'equalto', 'confirmed') | list | length %}
+    <tr>
+      <td class="num">{{ t.position }}</td>
+      <td class="team"><a href="{{ url_for('admin_team', team_id=t.id) }}">{{ t.name }}</a>
+        <div class="small mono">{{ t.repo_full_name or t.repo_slug }}</div></td>
+      <td class="num"><strong>{{ '%.1f' | format(t.total or 0) }}</strong></td>
+      <td class="num">{{ '%.1f' | format(t.rhythm or 0) }}</td>
+      <td class="num">{{ '%.1f' | format(t.teamwork or 0) }}</td>
+      <td class="num">{{ '%.1f' | format(t.checkpoints or 0) }}</td>
+      <td class="num">{{ '%.1f' | format(t.consistency or 0) }}</td>
+      <td>
+        {% if open_n %}<span class="chip unresolved">{{ open_n }} open</span>{% endif %}
+        {% if conf_n %}<span class="chip confirmed">{{ conf_n }} confirmed</span>{% endif %}
+        {% if not fl %}<span class="small">none</span>{% endif %}
+      </td>
+      <td>{% if t.disqualified %}<span class="chip dq">disqualified</span>{% else %}<span class="chip ok">active</span>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9" class="small">No teams yet. Run the seed script or the kickoff script.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<p class="small" style="margin-top:18px">
+  Honest caveat for the admin team: copy-pasting someone else's code into a fresh repo cannot be proven
+  automatically. That stays a judge call. The flags here are evidence to look at, nothing more.
+</p>
+{% endblock %}

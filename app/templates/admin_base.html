@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Admin{% endblock %} — {{ cfg.event.name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>{{ cfg.event.name }}</b><span class="tag">Admin · judges only</span></div>
+  <nav>
+    <a href="{{ url_for('admin_index') }}">Teams</a>
+    <a href="{{ url_for('admin_polls') }}">Poll log</a>
+    <a href="{{ url_for('export_standings') }}">Standings CSV</a>
+    <a href="{{ url_for('export_flags') }}">Flags CSV</a>
+    <a href="{{ url_for('board_page') }}" target="_blank" rel="noopener">Public board ↗</a>
+  </nav>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

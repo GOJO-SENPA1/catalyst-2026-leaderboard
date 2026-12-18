@@ -1,0 +1,22 @@
+{% extends "admin_base.html" %}
+{% block title %}Poll log{% endblock %}
+{% block content %}
+<h1>Poll log</h1>
+<p class="sub">Every poll is logged with a status. A gap in polling shows here instead of being scored as inactivity.</p>
+<table class="data">
+  <thead><tr><th>#</th><th>Started</th><th>Finished</th><th>Status</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for p in polls %}
+    <tr>
+      <td class="num">{{ p.id }}</td>
+      <td class="mono">{{ p.started_at }}</td>
+      <td class="mono">{{ p.finished_at }}</td>
+      <td>{{ p.status }}</td>
+      <td class="small mono">{{ (p.detail or '') | truncate(220) }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="small">No polls yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

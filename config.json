@@ -1,0 +1,78 @@
+{
+  "event": {
+    "name": "Catalyst 2026",
+    "venue": "Saptakoshi Party Palace, Biratnagar",
+    "timezone": "Asia/Kathmandu",
+    "window_start": "2026-12-19T09:00:00+05:45",
+    "window_end": "2026-12-20T09:00:00+05:45",
+    "github_org": "catalyst-2026",
+    "template_repo": "catalyst-2026/team-template",
+    "repo_slug_prefix": "team-"
+  },
+  "poll": {
+    "interval_seconds": 120,
+    "max_pages": 10,
+    "per_page": 100
+  },
+  "scoring": {
+    "weights": {
+      "rhythm": 30,
+      "teamwork": 20,
+      "checkpoints": 30,
+      "consistency": 20
+    },
+    "rhythm": {
+      "bucket_minutes": 30,
+      "early_window_hours": 3,
+      "early_full_buckets": 3,
+      "steady_share": 0.8
+    },
+    "teamwork": {
+      "meaningful_share": 0.15
+    },
+    "checkpoints": {
+      "at": [
+        "2026-12-19T17:00:00+05:45",
+        "2026-12-19T23:00:00+05:45",
+        "2026-12-20T06:00:00+05:45",
+        "2026-12-20T10:00:00+05:45"
+      ],
+      "min_increment_abs": 10,
+      "min_increment_share": 0.01
+    },
+    "consistency": {
+      "mvp_checkpoint": 0,
+      "final_checkpoint": 3,
+      "vanish_threshold": 0.10,
+      "burst_threshold": 0.70,
+      "burst_min_final_lines": 300,
+      "burst_max_line_overlap": 0.20
+    }
+  },
+  "flags": {
+    "giant_first_commit": {
+      "files": 40,
+      "lines": 1500
+    },
+    "inactive_at": "2026-12-19T23:00:00+05:45",
+    "secrets_patterns": [
+      {"name": "github_token", "regex": "(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gho_[A-Za-z0-9]{20,}|ghs_[A-Za-z0-9]{20,})"},
+      {"name": "openai_key", "regex": "sk-[A-Za-z0-9]{20,}"},
+      {"name": "aws_access_key", "regex": "AKIA[0-9A-Z]{16}"},
+      {"name": "slack_token", "regex": "xox[baprs]-[A-Za-z0-9-]{10,}"},
+      {"name": "private_key", "regex": "-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"},
+      {"name": "generic_secret", "regex": "(?i)(api[_-]?key|secret|token|password)\\s*[:=]\\s*[\"'][A-Za-z0-9_\\-]{16,}[\"']"}
+    ]
+  },
+  "checkpoint_analysis": {
+    "run_check": "auto",
+    "run_timeout_seconds": 120
+  },
+  "board": {
+    "refresh_seconds": 15,
+    "rank_bands": [10, 25, 50]
+  },
+  "admin": {
+    "require_two_judges": true
+  }
+}
