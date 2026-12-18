@@ -83,6 +83,7 @@ GitHub org, template repo, event window, weights and every threshold live in `co
 
 Weights live in `config.json → scoring.weights` (defaults 30 / 20 / 30 / 20). Each component is
 shown separately in the admin view so judges see why a team ranks where it does.
+Full data-to-points map (which GitHub field / DB column feeds which point): [docs/SCORING.md](docs/SCORING.md).
 
 ### A. Commit rhythm — 30 points
 
@@ -231,6 +232,7 @@ run.sh               one command to run
 kickoff.py           create org repos from teams.csv
 template/            what goes into the org template repo (README rules, .catalyst.json, starter/)
 seed.py              fake teams / commits / checkpoints for demos and tests
+docs/SCORING.md      how every point is calculated + GitHub-to-DB data map
 app/
   config.py          clock (CATALYST_NOW), timezone helpers, config loading
   db.py, schema.sql  SQLite schema and helpers
