@@ -103,13 +103,15 @@ def create_app(cfg=None, db_file=None):
         return out
 
     def band_for(position, bands):
-        labels = ["Top %d" % bands[0]]
+        if position <= bands[0]:
+            return "Top %d" % position
+        labels = []
         for i in range(len(bands) - 1):
             labels.append("%d–%d" % (bands[i] + 1, bands[i + 1]))
         labels.append("%d+" % (bands[-1] + 1))
-        for i, edge in enumerate(bands):
+        for j, edge in enumerate(bands[1:]):
             if position <= edge:
-                return labels[i]
+                return labels[j]
         return labels[-1]
 
     # ---- public board ----------------------------------------------

@@ -30,10 +30,6 @@ def ranked(conn, cfg, now):
     window_start, window_end = config.window(cfg)
     hour_ago = now.timestamp() - 3600
     bands = cfg["board"]["rank_bands"]
-    labels = ["Top %d" % bands[0]]
-    for i in range(len(bands) - 1):
-        labels.append("%d–%d" % (bands[i] + 1, bands[i + 1]))
-    labels.append("%d+" % (bands[-1] + 1))
     out = []
     bucket_seconds = cfg["scoring"]["rhythm"]["bucket_minutes"] * 60
     n_buckets = int((window_end - window_start).total_seconds() // bucket_seconds)
@@ -54,11 +50,7 @@ def ranked(conn, cfg, now):
                    conn.execute("SELECT key, taken_at FROM checkpoints WHERE team_id=?", (r["id"],))}
         cp_flags = [bool(cp_rows.get(k)) for k in range(cp_total)]
         cp = sum(cp_flags)
-        band = labels[-1]
-        for j, edge in enumerate(bands):
-            if i <= edge:
-                band = labels[j]
-                break
+        band = band_for(i, bands)
         out.append({
             "name": r["name"],
             "commits_last_hour": last_hour,
@@ -69,6 +61,19 @@ def ranked(conn, cfg, now):
             "band": band,
         })
     return out
+
+
+def band_for(position, bands):
+    if position <= bands[0]:
+        return "Top %d" % position
+    labels = []
+    for k in range(len(bands) - 1):
+        labels.append("%d–%d" % (bands[k] + 1, bands[k + 1]))
+    labels.append("%d+" % (bands[-1] + 1))
+    for j, edge in enumerate(bands[1:]):
+        if position <= edge:
+            return labels[j]
+    return labels[-1]
 
 
 def main(argv=None):

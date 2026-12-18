@@ -52,6 +52,7 @@
   }
 
   function bandClass(band) {
+    if (/^Top\s*\d+$/i.test(band)) return "band b1";
     var labels = cfg.bandLabels || [];
     var i = labels.indexOf(band);
     return "band b" + (i >= 0 ? i + 1 : 4);
