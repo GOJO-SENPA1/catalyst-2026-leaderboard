@@ -64,6 +64,14 @@ def main(argv=None):
                                        description="%s — %s" % (cfg["event"]["name"], t["team"]))
         full_name = repo["full_name"]
         kickoff_at = repo.get("created_at") or config.iso(config.now_utc())
+        try:
+            import json as _json
+            existing = gh.get_file(full_name, ".catalyst.json")
+            marker = {"team_id": t["slug"], "install_command": "", "build_command": "", "run_command": ""}
+            gh.put_file(full_name, ".catalyst.json", _json.dumps(marker, indent=2) + "\n",
+                        "Set team marker", sha=existing.get("sha"))
+        except Exception as exc:
+            print("  warn: could not set .catalyst.json yet (%s)" % exc)
         for login in t["members"]:
             gh.add_collaborator(full_name, login, permission="push")
         team_id = ingest.create_team(conn, t["team"], t["slug"], repo_full_name=full_name,

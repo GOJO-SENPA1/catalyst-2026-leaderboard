@@ -16,6 +16,8 @@
   <dt>Members</dt><dd>{% for m in members %}{{ m.github_login or m.email or '—' }}{% if not loop.last %} · {% endif %}{% else %}—{% endfor %}</dd>
   <dt>Submitted repo</dt><dd class="mono">{{ team.submitted_repo or '—' }}</dd>
   <dt>Commits ingested</dt><dd>{{ commits | length }}</dd>
+  <dt>Pull requests</dt><dd>{% if activity.get('pulls') %}{{ activity['pulls'].open }} open · {{ activity['pulls'].total }} total{% else %}—{% endif %}</dd>
+  <dt>Issues</dt><dd>{% if activity.get('issues') %}{{ activity['issues'].open }} open · {{ activity['issues'].total }} total{% else %}—{% endif %}</dd>
 </dl>
 
 <div class="total">

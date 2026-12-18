@@ -168,9 +168,11 @@ def create_app(cfg=None, db_file=None):
                 f["evidence_pretty"] = f["evidence"]
             team_flags.append(f)
         polls = [dict(r) for r in db.rows(conn, "SELECT * FROM poll_log ORDER BY id DESC LIMIT 12")]
+        activity = {r["kind"]: dict(r) for r in
+                    db.rows(conn, "SELECT * FROM repo_activity WHERE team_id=?", (team_id,))}
         return render_template("team.html", cfg=cfg, team=team, members=members, commits=commits,
                                score=score, detail=detail, checkpoints=cps, flags=team_flags,
-                               polls=polls)
+                               polls=polls, activity=activity)
 
     @app.post("/admin/flag/<int:flag_id>")
     @admin_required

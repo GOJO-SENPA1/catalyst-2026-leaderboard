@@ -65,10 +65,11 @@ GitHub org, template repo, event window, weights and every threshold live in `co
 1. **Kickoff** (`kickoff.py`) creates one repo per team from the template in one GitHub org
    (`config.json → event.github_org`), adds members as collaborators, and stores the repo
    creation timestamp. That timestamp is the authoritative kickoff marker.
-2. **Poller** (`app/worker.py`, every 120 s) reads per repo: metadata (fork/tree), commits, and
-   commit details (files + patches). Push/force-push is detected as commits that were seen
-   before and are no longer on the branch. All GETs use ETag revalidation, back off on 403/429,
-   and log every poll in `poll_log`. Ingestion is idempotent on `(team, sha)`.
+2. **Poller** (`app/worker.py`, every 120 s) reads per repo: metadata (fork/tree), commits,
+   commit details (files + patches), and pull requests + issues (counts and titles, throttled to
+   every 10 minutes and stored in `repo_activity`). Push/force-push is detected as commits that
+   were seen before and are no longer on the branch. All GETs use ETag revalidation, back off on
+   403/429, and log every poll in `poll_log`. Ingestion is idempotent on `(team, sha)`.
 3. **Checkpoints** (`app/checkpoints.py`) snapshot each repo at four fixed times: 17:00, 23:00,
    06:00 and 10:00 NPT (the last is after the window, the final state). Each stores files, lines,
    directories and file contents for text files; and a cheap run check.
@@ -158,9 +159,12 @@ python kickoff.py --csv teams.csv --dry-run     # prints what it would do
 ```
 
 `teams.csv`: `team,members,repo_slug` (`members` = semicolon-separated GitHub logins).
-Creates each repo from the template, adds collaborators, records `kickoff_at` from the repo's
-`created_at`. The template repo should hold: rules README, `.catalyst.json` with the team id and
-optional `run_command`, and a starter folder — nothing else.
+Creates each repo from the template, adds collaborators, writes the team's `.catalyst.json`
+marker, and records `kickoff_at` from the repo's `created_at`.
+
+`template/` in this repo is the template to push to `event.template_repo`: a rules README,
+`.catalyst.json` (`team_id`, `install_command`, `build_command`, `run_command`) and a `starter/` folder.
+Nothing else.
 
 ## Seed data
 
@@ -194,6 +198,7 @@ stability when the same data is re-processed.
 config.json          every threshold and weight
 run.sh               one command to run
 kickoff.py           create org repos from teams.csv
+template/            what goes into the org template repo (README rules, .catalyst.json, starter/)
 seed.py              fake teams / commits / checkpoints for demos and tests
 app/
   config.py          clock (CATALYST_NOW), timezone helpers, config loading

@@ -142,6 +142,17 @@ def ingest_commits(conn, team_id, commits, now=None, commit_details=None):
     return {"new": new, "skipped": skipped}
 
 
+def record_activity(conn, team_id, kind, total, open_count, items, now=None):
+    conn.execute(
+        """INSERT INTO repo_activity (team_id, kind, total, open, items, observed_at)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(team_id, kind) DO UPDATE SET total=excluded.total, open=excluded.open,
+             items=excluded.items, observed_at=excluded.observed_at""",
+        (team_id, kind, total, open_count, db.dumps(items[:50]), config.iso(now or config.now_utc())),
+    )
+    conn.commit()
+
+
 def record_event(conn, team_id, kind, payload, now=None):
     cur = conn.execute(
         """INSERT OR IGNORE INTO repo_events (team_id, kind, payload, observed_at)
@@ -218,12 +229,39 @@ class Poller:
                 tree_sha = (commit_detail.get("commit") or {}).get("tree", {}).get("sha")
             except Exception:
                 tree_sha = None
+        self._collect_pulls_issues(team, full, now)
         self.conn.execute(
             "UPDATE teams SET head_sha=?, head_seen_at=?, tree_sha=? WHERE id=?",
             (head, config.iso(now), tree_sha, team["id"]),
         )
         self.conn.commit()
         return result
+
+    def _collect_pulls_issues(self, team, full, now):
+        """Pull requests and issues, throttled. Optional when the client lacks the methods."""
+        pcfg = self.cfg["poll"]
+        if not pcfg.get("collect_pulls_issues", True):
+            return
+        if not (hasattr(self.gh, "pulls") and hasattr(self.gh, "issues")):
+            return
+        every = pcfg.get("pulls_issues_every_seconds", 600)
+        last = db.row(self.conn, "SELECT MAX(observed_at) AS t FROM repo_activity WHERE team_id=?",
+                      (team["id"],))
+        if last and last["t"] and (now - config.parse_ts(last["t"])).total_seconds() < every:
+            return
+        try:
+            pulls = self.gh.pulls(full) or []
+            record_activity(self.conn, team["id"], "pulls", len(pulls),
+                            sum(1 for p in pulls if p.get("state") == "open"),
+                            [{"number": p.get("number"), "title": p.get("title"), "state": p.get("state")}
+                             for p in pulls], now=now)
+            issues = [i for i in (self.gh.issues(full) or []) if "pull_request" not in i]
+            record_activity(self.conn, team["id"], "issues", len(issues),
+                            sum(1 for i in issues if i.get("state") == "open"),
+                            [{"number": i.get("number"), "title": i.get("title"), "state": i.get("state")}
+                             for i in issues], now=now)
+        except Exception:
+            pass  # community data is a nicety; never fail a poll over it
 
     @staticmethod
     def _summary_commit(item):

@@ -12,7 +12,9 @@
   "poll": {
     "interval_seconds": 120,
     "max_pages": 10,
-    "per_page": 100
+    "per_page": 100,
+    "collect_pulls_issues": true,
+    "pulls_issues_every_seconds": 600
   },
   "scoring": {
     "weights": {
@@ -43,10 +45,10 @@
     "consistency": {
       "mvp_checkpoint": 0,
       "final_checkpoint": 3,
-      "vanish_threshold": 0.10,
-      "burst_threshold": 0.70,
+      "vanish_threshold": 0.1,
+      "burst_threshold": 0.7,
       "burst_min_final_lines": 300,
-      "burst_max_line_overlap": 0.20
+      "burst_max_line_overlap": 0.2
     }
   },
   "flags": {
@@ -56,12 +58,30 @@
     },
     "inactive_at": "2026-12-19T23:00:00+05:45",
     "secrets_patterns": [
-      {"name": "github_token", "regex": "(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gho_[A-Za-z0-9]{20,}|ghs_[A-Za-z0-9]{20,})"},
-      {"name": "openai_key", "regex": "sk-[A-Za-z0-9]{20,}"},
-      {"name": "aws_access_key", "regex": "AKIA[0-9A-Z]{16}"},
-      {"name": "slack_token", "regex": "xox[baprs]-[A-Za-z0-9-]{10,}"},
-      {"name": "private_key", "regex": "-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"},
-      {"name": "generic_secret", "regex": "(?i)(api[_-]?key|secret|token|password)\\s*[:=]\\s*[\"'][A-Za-z0-9_\\-]{16,}[\"']"}
+      {
+        "name": "github_token",
+        "regex": "(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gho_[A-Za-z0-9]{20,}|ghs_[A-Za-z0-9]{20,})"
+      },
+      {
+        "name": "openai_key",
+        "regex": "sk-[A-Za-z0-9]{20,}"
+      },
+      {
+        "name": "aws_access_key",
+        "regex": "AKIA[0-9A-Z]{16}"
+      },
+      {
+        "name": "slack_token",
+        "regex": "xox[baprs]-[A-Za-z0-9-]{10,}"
+      },
+      {
+        "name": "private_key",
+        "regex": "-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"
+      },
+      {
+        "name": "generic_secret",
+        "regex": "(?i)(api[_-]?key|secret|token|password)\\s*[:=]\\s*[\"'][A-Za-z0-9_\\-]{16,}[\"']"
+      }
     ]
   },
   "checkpoint_analysis": {
@@ -70,7 +90,11 @@
   },
   "board": {
     "refresh_seconds": 15,
-    "rank_bands": [10, 25, 50]
+    "rank_bands": [
+      10,
+      25,
+      50
+    ]
   },
   "admin": {
     "require_two_judges": true

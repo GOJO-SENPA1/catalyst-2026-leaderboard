@@ -148,3 +148,13 @@ CREATE TABLE IF NOT EXISTS kv (
   k TEXT PRIMARY KEY,
   v TEXT
 );
+
+CREATE TABLE IF NOT EXISTS repo_activity (
+  team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  total INTEGER,
+  open INTEGER,
+  items TEXT,
+  observed_at TEXT,
+  PRIMARY KEY (team_id, kind)
+);

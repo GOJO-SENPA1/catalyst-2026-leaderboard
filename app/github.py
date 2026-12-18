@@ -172,5 +172,20 @@ class GitHub:
             "PUT", "/repos/%s/collaborators/%s" % (full_name, login), body={"permission": permission}
         )
 
+    def pulls(self, full_name):
+        return self.get("/repos/%s/pulls" % full_name, {"state": "all", "per_page": 100})
+
+    def issues(self, full_name):
+        return self.get("/repos/%s/issues" % full_name, {"state": "all", "per_page": 100})
+
+    def get_file(self, full_name, path):
+        return self.get("/repos/%s/contents/%s" % (full_name, path))
+
+    def put_file(self, full_name, path, content, message, sha=None):
+        body = {"message": message, "content": base64.b64encode(content.encode()).decode()}
+        if sha:
+            body["sha"] = sha
+        return self.request("PUT", "/repos/%s/contents/%s" % (full_name, path), body=body)
+
     def rate_limit(self):
         return self.get("/rate_limit")
