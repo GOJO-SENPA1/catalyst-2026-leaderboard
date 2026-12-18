@@ -6,11 +6,17 @@
   var rowsEl = document.getElementById("rows");
   var updatedEl = document.getElementById("updated");
   var clockEl = document.getElementById("clock");
+  var fillEl = document.getElementById("progressFill");
+  var progressTextEl = document.getElementById("progressText");
   var CP_LABELS = cfg.checkpointLabels || ["17:00", "23:00", "06:00", "10:00"];
   var lastSnapshot = {};
   var baseMs = null, baseAt = 0;
   var kathmandu = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+  });
+  var ktShort = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kathmandu", day: "numeric", month: "short",
+    hour: "numeric", minute: "2-digit", hour12: true
   });
 
   function tickClock() {
@@ -22,6 +28,31 @@
     return String(s).replace(/[&<>"']/g, function (c) {
       return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c];
     });
+  }
+
+  function fmtDur(ms) {
+    var mins = Math.max(0, Math.round(ms / 60000));
+    var h = Math.floor(mins / 60), m = mins % 60;
+    return h ? h + "h " + m + "m" : m + "m";
+  }
+
+  function renderProgress(data) {
+    if (!data || !data.event) return;
+    var start = Date.parse(data.event.window_start), end = Date.parse(data.event.window_end);
+    var now = Date.parse(data.generated_at || Date.now());
+    if (isNaN(start) || isNaN(end)) return;
+    var pct = 0, text = "";
+    if (now < start) {
+      text = "Starts " + ktShort.format(new Date(start)) + " NPT";
+    } else if (now >= end) {
+      pct = 100;
+      text = "Closed · final board";
+    } else {
+      pct = Math.max(0, Math.min(100, ((now - start) / (end - start)) * 100));
+      text = fmtDur(now - start) + " in · " + fmtDur(end - now) + " left";
+    }
+    if (fillEl) fillEl.style.width = pct + "%";
+    if (progressTextEl) progressTextEl.textContent = text;
   }
 
   function sparkSvg(spark) {
@@ -44,8 +75,8 @@
   function cpDots(flags, total, hit) {
     var html = '<span class="dots">';
     for (var i = 0; i < total; i++) {
-      var on = flags && flags[i];
-      html += '<i class="' + (on ? "on" : "off") + '" title="' + esc(CP_LABELS[i] || "") + '"></i>';
+      html += '<i class="' + (flags && flags[i] ? "on" : "off") + '" title="' +
+              esc(CP_LABELS[i] || "") + ' NPT"></i>';
     }
     html += '</span><span class="cpn">' + hit + '<small>/' + total + '</small></span>';
     return html;
@@ -60,18 +91,24 @@
 
   function render(data) {
     if (data.generated_at) { baseMs = new Date(data.generated_at).getTime(); baseAt = Date.now(); }
+    renderProgress(data);
     var teams = data.teams || [];
     if (!teams.length) {
-      rowsEl.innerHTML = '<tr class="empty"><td colspan="5">No teams yet. The board fills when the first commits land.</td></tr>';
+      rowsEl.innerHTML =
+        '<tr class="empty"><td colspan="5"><div class="emptybox"><b>No commits yet.</b>' +
+        '<span>Teams appear here when the first commits land after kickoff.</span></div></td></tr>';
     } else {
       var next = {};
       rowsEl.innerHTML = teams.map(function (t) {
-        var n = (t.commits_recent !== undefined ? t.commits_recent : t.commits_last_hour) || 0;
+        var n = t.commits_recent !== undefined ? t.commits_recent : (t.commits_last_hour || 0);
         var key = [n, t.checkpoints_hit, t.band].join("|");
         var changed = lastSnapshot[t.name] !== undefined && lastSnapshot[t.name] !== key;
         next[t.name] = key;
+        var cls = [];
+        if (changed) cls.push("updated-row");
+        if (/^Top\s*\d+$/i.test(t.band)) cls.push("top");
         return (
-          '<tr class="' + (changed ? "updated-row" : "") + '">' +
+          '<tr class="' + cls.join(" ") + '">' +
             '<td class="team">' + esc(t.name) + '</td>' +
             '<td class="spark">' + sparkSvg(t.spark) + '</td>' +
             '<td class="col-num commits' + (n ? "" : " zero") + '">' + n + '</td>' +
@@ -91,7 +128,9 @@
       .then(render)
       .catch(function () {
         if (!rowsEl.querySelector("tr:not(.empty)")) {
-          rowsEl.innerHTML = '<tr class="empty"><td colspan="5">Board offline, retrying…</td></tr>';
+          rowsEl.innerHTML =
+            '<tr class="empty"><td colspan="5"><div class="emptybox"><b>Board offline.</b>' +
+            '<span>Retrying…</span></div></td></tr>';
         }
       });
   }

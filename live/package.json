@@ -5,7 +5,7 @@
   "description": "Catalyst 2026 live coding-time leaderboard powered by WakaTime (Node + SQLite, zero npm dependencies)",
   "type": "module",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.5"
   },
   "scripts": {
     "start": "node server.mjs",

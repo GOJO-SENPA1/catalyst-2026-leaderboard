@@ -10,3 +10,4 @@ catalyst.db-*
 node_modules/
 .private/
 enrollments.json
+live/data/

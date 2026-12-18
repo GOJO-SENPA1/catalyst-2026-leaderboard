@@ -126,9 +126,11 @@ export function loadConfig({ env = process.env, loadFiles = true } = {}) {
   try {
     const u = new URL(publicOrigin);
     if (!["http:", "https:"].includes(u.protocol)) throw new Error("bad protocol");
-    publicOrigin = u.origin + u.pathname.replace(/\/+$/, "");
-  } catch {
-    throw new Error(`Invalid PUBLIC_ORIGIN: ${JSON.stringify(env.PUBLIC_ORIGIN)}`);
+    if (u.pathname && u.pathname !== "/") throw new Error("must not include a path");
+    if (u.search || u.hash) throw new Error("must not include query or hash");
+    publicOrigin = u.origin;
+  } catch (err) {
+    throw new Error(`Invalid PUBLIC_ORIGIN (${JSON.stringify(env.PUBLIC_ORIGIN)}): use scheme://host[:port] with no path`);
   }
 
   const mock = parseBool(env.MOCK_MODE, false);

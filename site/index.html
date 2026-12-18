@@ -8,50 +8,46 @@
 </head>
 <body>
 <header class="bar">
-  <div class="who"><span class="dot"></span> Arniko Hack Club</div>
+  <div class="who"><span class="live"><span class="dot"></span>Live</span><span class="org">Arniko Hack Club</span></div>
   <div class="clock" id="clock">--:--</div>
 </header>
 
 <main>
   <section class="head">
     <div class="left">
-      <div class="eyebrow">Live build board</div>
+      <div class="eyebrow">Build board</div>
       <h1>Catalyst 2026</h1>
-      <p class="sub">Saptakoshi Party Palace, Biratnagar · 19–20 December 2026 · 9 AM to 9 AM</p>
+      <p class="sub">Saptakoshi Party Palace, Biratnagar · 19–20 December 2026</p>
     </div>
     <div class="right">
-      <div class="rank-label">Ranking by observable building activity</div>
-      <div class="updated">Updated <span id="updated">…</span></div>
+      <div class="progress-top"><span id="progressText">Loading…</span><span>Updated <b id="updated">…</b></span></div>
+      <div class="track"><div class="fill" id="progressFill"></div></div>
+      <div class="progress-axis"><span>9:00 AM · 19 Dec</span><span>9:00 AM · 20 Dec</span></div>
     </div>
-  </section>
-
-  <section class="legend">
-    <span><b>Activity</b> = commits per half hour over the event window</span>
-    <span><b>Checkpoints</b> 17:00 · 23:00 · 06:00 · 10:00 NPT</span>
-    <span><b>Band</b> Top 1–10 by position · 11–25 · 26–50 · 51+</span>
   </section>
 
   <section class="board">
     <table id="board">
       <thead>
         <tr>
-          <th class="col-team">Team</th>
-          <th class="col-spark">Activity · 24 h</th>
-          <th class="col-num">Commits · last 5 min</th>
-          <th class="col-cp">Checkpoints</th>
-          <th class="col-band">Band</th>
+          <th class="col-team"><span>Team</span><small>ranked by building activity</small></th>
+          <th class="col-spark"><span>Activity · 24 h</span><small>commits per half hour</small></th>
+          <th class="col-num"><span>Commits</span><small>last 5 min</small></th>
+          <th class="col-cp"><span>Checkpoints</span><small>17:00 · 23:00 · 06:00 · 10:00</small></th>
+          <th class="col-band"><span>Band</span><small>Top 1–10 by position</small></th>
         </tr>
       </thead>
       <tbody id="rows">
-        <tr class="empty"><td colspan="5">Loading the board…</td></tr>
+        <tr class="empty"><td colspan="5"><div class="emptybox"><b>Loading the board…</b><span>One moment.</span></div></td></tr>
       </tbody>
     </table>
   </section>
 </main>
 
 <footer class="foot">
-  <span>Activity only: no scores, no flags, no member data. · <a href="join.html">Join the room →</a></span>
-  <span id="refresh-note">Refreshes every 15s</span>
+  <span class="note">Activity only: no scores, no flags, no member data.</span>
+  <a class="join" href="join.html">Join the room →</a>
+  <span class="meta" id="refresh-note">Refreshes every 15s</span>
 </footer>
 
 <script>

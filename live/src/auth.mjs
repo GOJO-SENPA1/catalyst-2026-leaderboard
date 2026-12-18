@@ -170,7 +170,7 @@ export function resolveOAuthUser(db, cfg, { profile, sessionUser }, nowMs = Date
     if (wtId || wtUsername) {
       const other = get(
         db,
-        `SELECT id FROM users
+        `SELECT id, username_verified, wakatime_user_id FROM users
           WHERE id != ? AND (
             (? IS NOT NULL AND wakatime_user_id = ?) OR
             (? IS NOT NULL AND wakatime_username = ?)
@@ -181,7 +181,12 @@ export function resolveOAuthUser(db, cfg, { profile, sessionUser }, nowMs = Date
         wtUsername,
         wtUsername,
       );
-      if (other) return other.id;
+      if (other) {
+        // Same WakaTime account or an already-verified name: sign in as that user.
+        if ((wtId && other.wakatime_user_id === wtId) || other.username_verified) return other.id;
+        // Someone squatted the username while unverified: release it for the real owner.
+        run(db, "UPDATE users SET wakatime_username = NULL, updated_at = ? WHERE id = ? AND username_verified = 0", now, other.id);
+      }
       run(
         db,
         `UPDATE users SET wakatime_user_id = COALESCE(?, wakatime_user_id),
@@ -207,8 +212,19 @@ export function resolveOAuthUser(db, cfg, { profile, sessionUser }, nowMs = Date
     if (row) userId = row.id;
   }
   if (!userId && wtUsername) {
-    const row = get(db, "SELECT id FROM users WHERE wakatime_username = ?", wtUsername);
-    if (row) userId = row.id;
+    const row = get(
+      db,
+      "SELECT id, username_verified, wakatime_user_id FROM users WHERE wakatime_username = ?",
+      wtUsername,
+    );
+    if (row) {
+      if (row.username_verified || !wtId || row.wakatime_user_id === wtId) {
+        userId = row.id;
+      } else {
+        // Unverified username squatted by a different WakaTime account: free it, create fresh.
+        run(db, "UPDATE users SET wakatime_username = NULL, updated_at = ? WHERE id = ? AND username_verified = 0", now, row.id);
+      }
+    }
   }
   if (userId) {
     run(

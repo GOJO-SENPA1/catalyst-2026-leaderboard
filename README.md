@@ -37,6 +37,19 @@ For a live event: create the PAT and install it with `./scripts/install_token.sh
 (see [docs/GITHUB_ORG.md](docs/GITHUB_ORG.md)), run `python kickoff.py --csv teams.csv`,
 then `./run.sh`.
 
+## Live code-time board (optional, WakaTime)
+
+A separate small Node service in [`live/`](live/README.md) adds a public `/live` coding-time
+leaderboard powered by WakaTime (OAuth, durations clipped to the event window, per-editor
+breakdown, Now coding panel, teams, SSE with polling fallback, self-service settings, admin).
+
+- It runs on its **own always-on host** with a persistent disk; the static Netlify site stays as-is.
+- Event window/timezone come from this repo's `config.json`.
+- Setup, env vars, WakaTime callback registration, Docker and the operator runbook: [live/README.md](live/README.md).
+- Local demo without WakaTime: `cd live && npm run dev` → http://localhost:3000/live
+- Once the Node host exists: `node live/scripts/link-site.mjs https://<node-host>` adds the
+  `Live code time →` link to `site/index.html` and the Netlify `/live` 302 redirect.
+
 ## Environment variables
 
 | Variable | Default | Purpose |
