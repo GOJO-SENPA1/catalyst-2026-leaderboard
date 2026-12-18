@@ -75,7 +75,9 @@ def enroll(conn, gh, org, login, display_name=None, team=None, now=None):
         msg = str(exc)[:220]
         if "422" in msg:
             status, detail = "invited", "GitHub already has a pending invitation for this username."
-        elif "403" in msg or "404" in msg:
+        elif "404" in msg:
+            status, detail = "failed", "GitHub could not find that username. Check the spelling."
+        elif "403" in msg:
             status, detail = "failed", "The org could not send the invite (check token admin:org scope and org name)."
         else:
             status, detail = "failed", "GitHub: " + msg

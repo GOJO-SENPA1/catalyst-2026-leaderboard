@@ -94,7 +94,10 @@ export default async (request) => {
         } else if (put.status === 422) {
           status = "invited";
           detail = "GitHub already has a pending invitation for this username.";
-        } else if (put.status === 403 || put.status === 404) {
+        } else if (put.status === 404) {
+          status = "failed";
+          detail = "GitHub could not find that username. Check the spelling.";
+        } else if (put.status === 403) {
           status = "failed";
           detail = "The org could not send the invite (check the token's admin:org scope and org name).";
         } else {

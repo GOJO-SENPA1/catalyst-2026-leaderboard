@@ -57,11 +57,21 @@ jobs:
           git commit -m "data: refresh $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "no changes"
           git push origin data
 
-      - name: Deploy site to Netlify
+      - name: Commit board.json to main (for a repo-connected Netlify)
+        run: |
+          git add site/board.json
+          git commit -m "board: refresh $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "no board change"
+          git push origin HEAD:main || echo "push skipped"
+
+      - name: Deploy site to Netlify (skipped when NETLIFY_AUTH_TOKEN is not set)
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
         run: |
+          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ]; then
+            echo "NETLIFY_AUTH_TOKEN secret not set; skipping CLI deploy (board.json was committed)."
+            exit 0
+          fi
           npx --yes netlify-cli@27 deploy --prod --no-build \
             --dir=site --functions=netlify/functions \
             --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN"
