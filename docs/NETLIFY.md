@@ -1,5 +1,8 @@
 # Deploying the public site to Netlify
 
+**Live now:** https://catalyst-2026-320.netlify.app — board `/`, join page `/join.html`
+(Netlify project `catalyst-2026-320`, id `6d188adc-ef72-46e1-aff2-1d8a4e54a551`, team `gojo-senpa1`).
+
 The public site (`site/` + `netlify/functions/`) is separate from the Flask app:
 
 - **site/** — static public board (`index.html` reads `board.json`, activity only) and `join.html`.
@@ -29,8 +32,11 @@ The public site (`site/` + `netlify/functions/`) is separate from the Flask app:
 
 ```bash
 python3 scripts/export_site.py --db catalyst.db --out site
-npx netlify-cli@27 deploy --prod --dir=site --functions=netlify/functions
+npx netlify-cli@27 deploy --prod --no-build \
+  --dir=site --functions=netlify/functions --site 6d188adc-ef72-46e1-aff2-1d8a4e54a551
 ```
+
+`--no-build` is required: the CLI otherwise tries the site's default build command.
 
 ## Auto-refresh (event day)
 

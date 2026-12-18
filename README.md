@@ -11,6 +11,9 @@ Arniko Hack Club at Saptakoshi Party Palace, Biratnagar, Nepal.
 - **Scores come from git history and repo contents only.** No keystroke, editor or coding-time
   tracking of any kind. Flags are advisory and never change a score.
 
+**Public site:** https://catalyst-2026-320.netlify.app (static board) · join link
+https://catalyst-2026-320.netlify.app/join.html · deploy notes in [docs/NETLIFY.md](docs/NETLIFY.md).
+
 ## Quickstart (one command)
 
 ```bash
