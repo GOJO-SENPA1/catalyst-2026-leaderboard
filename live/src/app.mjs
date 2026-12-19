@@ -233,6 +233,11 @@ export function createApp(overrides = {}) {
       return;
     }
 
+    if (method === "GET" && pathname === "/guide") {
+      sendPage(res, cfg, "guide.html", {});
+      return;
+    }
+
     if (method === "GET" && pathname === "/api/leaderboard") {
       sendJson(res, 200, getSnapshot());
       return;

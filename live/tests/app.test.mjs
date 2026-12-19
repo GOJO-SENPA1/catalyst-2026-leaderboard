@@ -613,3 +613,21 @@ test("mock mode serves demo data, redirects OAuth to /live and is refused in pro
   }
   assert.throws(() => makeCfg({ MOCK_MODE: "1", NODE_ENV: "production" }), /disabled in production/);
 });
+
+test("participant guide: /guide HTML and /guide.pdf are served and linked", async () => {
+  const t = await setupApp();
+  try {
+    const guide = await httpReq(t.base, "/guide");
+    assert.equal(guide.status, 200);
+    assert.match(guide.headers.get("content-type") || "", /text\/html/);
+    assert.match(guide.text, /Participant guide/);
+    assert.match(guide.text, /Connect WakaTime/);
+    const pdf = await httpReq(t.base, "/guide.pdf");
+    assert.equal(pdf.status, 200);
+    assert.match(pdf.headers.get("content-type") || "", /application\/pdf/);
+    const live = await httpReq(t.base, "/live");
+    assert.match(live.text, /href="\/guide"/);
+  } finally {
+    await t.cleanup();
+  }
+});

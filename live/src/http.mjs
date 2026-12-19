@@ -152,6 +152,7 @@ const MIME = {
   ".jpeg": "image/jpeg",
   ".ico": "image/x-icon",
   ".json": "application/json; charset=utf-8",
+  ".pdf": "application/pdf",
   ".woff2": "font/woff2",
 };
 
