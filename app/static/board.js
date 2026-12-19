@@ -8,6 +8,9 @@
   var clockEl = document.getElementById("clock");
   var fillEl = document.getElementById("progressFill");
   var progressTextEl = document.getElementById("progressText");
+  var statTeamsEl = document.getElementById("statTeams");
+  var statCommitsEl = document.getElementById("statCommits");
+  var statCpsEl = document.getElementById("statCps");
   var CP_LABELS = cfg.checkpointLabels || ["17:00", "23:00", "06:00", "09:00"];
   var lastSnapshot = {};
   var baseMs = null, baseAt = 0;
@@ -43,7 +46,7 @@
     if (isNaN(start) || isNaN(end)) return;
     var pct = 0, text = "";
     if (now < start) {
-      text = "Starts " + ktShort.format(new Date(start)) + " NPT";
+      text = "Starts " + ktShort.format(new Date(start));
     } else if (now >= end) {
       pct = 100;
       text = "Closed · final board";
@@ -53,6 +56,20 @@
     }
     if (fillEl) fillEl.style.width = pct + "%";
     if (progressTextEl) progressTextEl.textContent = text;
+  }
+
+  function renderStats(data) {
+    var teams = (data && data.teams) || [];
+    var n = teams.length, commits = 0, hit = 0, possible = 0;
+    for (var i = 0; i < n; i++) {
+      var t = teams[i];
+      commits += (t.commits_recent !== undefined ? t.commits_recent : (t.commits_last_hour || 0)) || 0;
+      hit += t.checkpoints_hit || 0;
+      possible += t.checkpoint_total || 0;
+    }
+    if (statTeamsEl) statTeamsEl.textContent = n ? String(n) : "–";
+    if (statCommitsEl) statCommitsEl.textContent = n ? String(commits) : "–";
+    if (statCpsEl) statCpsEl.textContent = n && possible ? hit + "/" + possible : "–";
   }
 
   function sparkSvg(spark) {
@@ -92,6 +109,7 @@
   function render(data) {
     if (data.generated_at) { baseMs = new Date(data.generated_at).getTime(); baseAt = Date.now(); }
     renderProgress(data);
+    renderStats(data);
     var teams = data.teams || [];
     if (!teams.length) {
       rowsEl.innerHTML =
@@ -137,6 +155,7 @@
 
   tickClock();
   setInterval(tickClock, 1000);
+  renderStats(null);
   load();
   setInterval(load, (cfg.refresh || 15) * 1000);
 })();

@@ -4,26 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Join Catalyst 2026 — GitHub enrollment</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="join.css">
+<script>
+try {
+  var t = localStorage.getItem("catalyst-theme");
+  if (t === "dark" || (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)) {
+    document.documentElement.classList.add("dark");
+  }
+} catch (e) {}
+</script>
 </head>
 <body>
-<header class="top">
-  <div class="brand"><span class="dot"></span> Catalyst 2026 · organized by Arniko Hack Club</div>
-  <div class="where">Saptakoshi Party Palace, Biratnagar · 19–20 December 2026</div>
-</header>
+
+<div class="topwrap">
+  <nav class="nav">
+    <a class="brand" href="./">
+      <img src="favicon.png" alt="">
+      <span>Arniko Hack Club</span>
+    </a>
+    <div class="links">
+      <a href="./">Board</a>
+      <a href="join.html" aria-current="page">Join</a>
+      <a href="rulebook.pdf" target="_blank" rel="noopener">Rulebook</a>
+    </div>
+    <div class="actions">
+      <button id="themeBtn" class="iconbtn" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+        <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+        <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"></path></svg>
+      </button>
+      <a class="pill" href="./">Live board</a>
+    </div>
+  </nav>
+</div>
 
 <main>
   <p class="eyebrow">Participant enrollment</p>
-  <h1>Join the room.</h1>
+  <h1>Join the room<span class="accent">.</span></h1>
   <p class="lede">Enter your GitHub username. We send an invitation to join the
     <strong id="orgname">catafork</strong> organization; accept it and you are enrolled.</p>
 
   <div id="result" class="result" hidden></div>
 
   <form id="joinform" class="card" autocomplete="off">
-    <label for="login">GitHub username <span>required</span></label>
-    <input id="login" name="login" type="text" inputmode="text" autocomplete="username"
-           autocapitalize="none" spellcheck="false" placeholder="e.g. aayush-dev" required maxlength="39">
+    <div>
+      <label for="login">GitHub username <span>required</span></label>
+      <input id="login" name="login" type="text" inputmode="text" autocomplete="username"
+             autocapitalize="none" spellcheck="false" placeholder="e.g. aayush-dev" required maxlength="39">
+    </div>
 
     <div class="two">
       <div>
@@ -44,14 +73,19 @@
   <ol class="steps">
     <li><b>Submit your username.</b> We invite you to the catafork org.</li>
     <li><b>Accept the invite.</b> Open your GitHub notifications, or
-      <span class="mono">github.com/orgs/catafork/invitation</span>.</li>
+      <code>github.com/orgs/catafork/invitation</code>.</li>
     <li><b>You are enrolled.</b> Your team's repo is created at kickoff and you are added to it.</li>
   </ol>
 </main>
 
 <footer>
-  <span>Catalyst 2026 · Asia/Kathmandu</span>
-  <span class="mono"><a href="rulebook.pdf" target="_blank" rel="noopener" style="color:inherit">Rulebook (PDF)</a> · catafork · github.com</span>
+  <a href="https://arnikohackclub.com" target="_blank" rel="noopener">Arniko Hack Club</a>
+  <div class="foot-links">
+    <a href="./">Live board</a>
+    <a href="rulebook.pdf" target="_blank" rel="noopener">Rulebook (PDF)</a>
+    <a href="https://arnikohackclub.com" target="_blank" rel="noopener">arnikohackclub.com ↗</a>
+  </div>
+  <span class="foot-meta">Catalyst 2026 · Asia/Kathmandu</span>
 </footer>
 
 <script>
@@ -103,6 +137,14 @@ fetch("teams.json").then(function (r) { return r.ok ? r.json() : []; }).then(fun
       })
       .catch(function () { show("failed", payload.login, "Network error. Try again, or ask an organiser."); })
       .finally(function () { btn.disabled = false; btn.textContent = "Send my invite"; });
+  });
+})();
+(function () {
+  var b = document.getElementById("themeBtn");
+  if (!b) return;
+  b.addEventListener("click", function () {
+    var dark = document.documentElement.classList.toggle("dark");
+    try { localStorage.setItem("catalyst-theme", dark ? "dark" : "light"); } catch (e) {}
   });
 })();
 </script>

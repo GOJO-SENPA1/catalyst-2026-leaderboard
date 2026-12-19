@@ -3,56 +3,116 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Catalyst 2026 — Live Board</title>
+<title>Catalyst 2026 — Live Build Board</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="board.css">
+<script>
+try {
+  var t = localStorage.getItem("catalyst-theme");
+  if (t === "dark" || (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)) {
+    document.documentElement.classList.add("dark");
+  }
+} catch (e) {}
+</script>
 </head>
 <body>
-<header class="bar">
-  <div class="who"><span class="live"><span class="dot"></span>Live</span><span class="org">Arniko Hack Club</span></div>
-  <div class="clock" id="clock">--:--</div>
-</header>
+
+<div class="topwrap">
+  <nav class="nav">
+    <a class="brand" href="./">
+      <img src="favicon.png" alt="">
+      <span>Arniko Hack Club</span>
+    </a>
+    <div class="links">
+      <a href="./" aria-current="page">Board</a>
+      <a href="join.html">Join</a>
+      <a href="rulebook.pdf" target="_blank" rel="noopener">Rulebook</a>
+    </div>
+    <div class="actions">
+      <button id="themeBtn" class="iconbtn" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+        <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+        <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"></path></svg>
+      </button>
+      <a class="pill" href="join.html">Join the room</a>
+    </div>
+  </nav>
+</div>
 
 <main>
-  <section class="head">
-    <div class="left">
-      <div class="eyebrow">Build board</div>
-      <h1>Catalyst 2026</h1>
-      <p class="sub">Saptakoshi Party Palace, Biratnagar · 19–20 December 2026</p>
+  <section class="hero">
+    <div>
+      <a class="badge" href="#board">
+        <span class="livepill"><i></i>Live</span>
+        <span>Catalyst 2026 · the room is building</span>
+        <span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+      </a>
+      <h1>Catalyst 2026<br><span class="accent">live build board.</span></h1>
+      <p class="sub">Saptakoshi Party Palace, Biratnagar · 19–20 December 2026. Teams ranked by observable building activity only.</p>
+      <a class="hero-cta" href="#board">See the board
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"></path></svg>
+      </a>
     </div>
-    <div class="right">
-      <div class="progress-top"><span id="progressText">Loading…</span><span>Updated <b id="updated">…</b></span></div>
+
+    <aside class="clockcard" aria-label="Event clock">
+      <div class="ck-top">
+        <span class="ck-live"><i></i>Event clock</span>
+        <span id="clock">--:--</span>
+      </div>
+      <div class="ck-big" id="progressText">Loading…</div>
       <div class="track"><div class="fill" id="progressFill"></div></div>
-      <div class="progress-axis"><span>9:00 AM · 19 Dec</span><span>9:00 AM · 20 Dec</span></div>
-    </div>
+      <div class="ck-axis">
+        <span>Sat 19 · 9:00 AM</span>
+        <span>Sun 20 · 9:00 AM</span>
+      </div>
+      <div class="stats">
+        <div><b id="statTeams">–</b><span>Teams</span></div>
+        <div><b id="statCommits">–</b><span>Commits · 5 min</span></div>
+        <div><b id="statCps">–</b><span>Checkpoints</span></div>
+      </div>
+    </aside>
   </section>
 
-  <section class="board">
-    <table id="board">
-      <thead>
-        <tr>
-          <th class="col-team"><span>Team</span><small>ranked by building activity</small></th>
-          <th class="col-spark"><span>Activity · 24 h</span><small>commits per half hour</small></th>
-          <th class="col-num"><span>Commits</span><small>last 5 min</small></th>
-          <th class="col-cp"><span>Checkpoints</span><small>17:00 · 23:00 · 06:00 · 09:00</small></th>
-          <th class="col-band"><span>Band</span><small>Top 1–10 by position</small></th>
-        </tr>
-      </thead>
-      <tbody id="rows">
-        <tr class="empty"><td colspan="5"><div class="emptybox"><b>Loading the board…</b><span>One moment.</span></div></td></tr>
-      </tbody>
-    </table>
+  <section class="board" id="board">
+    <div class="board-head">
+      <h2>Live leaderboard</h2>
+      <span class="hint">Updated <b id="updated">…</b> · every 15s</span>
+    </div>
+    <div class="tablecard">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-team"><span>Team</span><small>ranked by building activity</small></th>
+            <th class="col-spark"><span>Activity · 24 h</span><small>commits per half hour</small></th>
+            <th class="col-num"><span>Commits</span><small>last 5 min</small></th>
+            <th class="col-cp"><span>Checkpoints</span><small>17:00 · 23:00 · 06:00 · 09:00</small></th>
+            <th class="col-band"><span>Band</span><small>Top 1–10 by position</small></th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr class="empty"><td colspan="5"><div class="emptybox"><b>Loading the board…</b><span>One moment.</span></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="footnote">Activity only: no scores, no flags, no member data. Rows reorder live as commits land.</p>
   </section>
 </main>
 
 <footer class="foot">
-  <span class="note">Activity only: no scores, no flags, no member data.</span>
+  <a class="brand" href="https://arnikohackclub.com" target="_blank" rel="noopener">
+    <img src="favicon.png" alt="">
+    <span>Arniko Hack Club</span>
+  </a>
   <span class="foot-actions">
     <a class="live" href="/live">Live code time →</a>
     <a class="join" href="join.html">Join the room →</a>
   </span>
-  <a class="meta" href="participant-guide.pdf" target="_blank" rel="noopener">Live guide (PDF)</a>
-  <a class="meta" href="rulebook.pdf" target="_blank" rel="noopener">Rulebook (PDF)</a>
-  <span class="meta" id="refresh-note">Refreshes every 15s</span>
+  <div class="foot-links">
+    <a href="./">Board</a>
+    <a href="rulebook.pdf" target="_blank" rel="noopener">Rulebook (PDF)</a>
+    <a href="https://arnikohackclub.com" target="_blank" rel="noopener">arnikohackclub.com ↗</a>
+  </div>
+  <span class="foot-meta">Catalyst 2026 · Asia/Kathmandu</span>
 </footer>
 
 <script>
@@ -64,5 +124,15 @@ window.CATALYST_BOARD = {
 };
 </script>
 <script src="board.js"></script>
+<script>
+(function () {
+  var b = document.getElementById("themeBtn");
+  if (!b) return;
+  b.addEventListener("click", function () {
+    var dark = document.documentElement.classList.toggle("dark");
+    try { localStorage.setItem("catalyst-theme", dark ? "dark" : "light"); } catch (e) {}
+  });
+})();
+</script>
 </body>
 </html>
