@@ -242,6 +242,29 @@ export class WakaTimeClient {
     return true;
   }
 
+  /**
+   * Public lookup: does a WakaTime account with this username exist?
+   * WakaTime's /users/{username} endpoint answers 200 for real accounts and 404 otherwise,
+   * without needing an access token. Network/auth/rate errors throw WakaTimeError.
+   */
+  async userExists(username) {
+    const url = this.#apiUrl(`/users/${encodeURIComponent(username)}`);
+    const res = await this.#request(url, {
+      headers: { Accept: "application/json", "User-Agent": "catalyst-2026-live" },
+    });
+    if (res.status === 200) {
+      try {
+        const parsed = JSON.parse(res.text);
+        if (parsed && parsed.data) return true;
+      } catch {
+        /* fall through: a 200 is still an existing account response */
+      }
+      return true;
+    }
+    if (res.status === 404 || res.status === 410) return false;
+    throw new WakaTimeError(`WakaTime user lookup failed: ${res.status}`, res.status);
+  }
+
   /** Profile needs the `email` scope on some accounts; treat 401/403/404 as "unavailable". */
   async getProfile(accessToken) {
     try {

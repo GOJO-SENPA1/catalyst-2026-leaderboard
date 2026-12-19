@@ -150,6 +150,33 @@ test("OAuth without email scope: profile is unavailable and /welcome asks for th
     assert.equal(noName.status, 400);
     assert.match(noName.text, /WakaTime username/);
 
+    // A username that does not exist on WakaTime is rejected and never saved.
+    const unknown = await welcome(t.app, t.base, cookie, {
+      wakatime_username: "no_such_waka_user_zz9",
+      display_name: "Teen Dev",
+      team_name: "Solo Team",
+    });
+    assert.equal(unknown.status, 400);
+    assert.match(unknown.text, /No WakaTime account named/);
+    assert.equal(get(t.app.db, "SELECT wakatime_username FROM users WHERE id = ?", user.id).wakatime_username, null);
+
+    // If WakaTime cannot be reached for the lookup, reject rather than accept unverified.
+    t.fake.apiOverride = (info) => {
+      if (info.path === "/api/v1/users/teen_coder") return { status: 500, body: { error: "down" } };
+      return null;
+    };
+    const lookupDown = await welcome(t.app, t.base, cookie, {
+      wakatime_username: "teen_coder",
+      display_name: "Teen Dev",
+      team_name: "Solo Team",
+    });
+    assert.equal(lookupDown.status, 400);
+    assert.match(lookupDown.text, /Could not verify that WakaTime username/);
+    assert.equal(get(t.app.db, "SELECT wakatime_username FROM users WHERE id = ?", user.id).wakatime_username, null);
+    t.fake.apiOverride = null;
+
+    // A real WakaTime account is accepted.
+    t.fake.publicUsers.add("teen_coder");
     const ok = await welcome(t.app, t.base, cookie, {
       wakatime_username: "teen_coder",
       display_name: "Teen Dev",
@@ -162,6 +189,27 @@ test("OAuth without email scope: profile is unavailable and /welcome asks for th
     assert.equal(updated.username_verified, 0);
     assert.equal(updated.display_name, "Teen Dev");
     assert.ok(updated.team_id);
+  } finally {
+    await t.cleanup();
+  }
+});
+
+test("me POST rejects a WakaTime username that does not exist", async () => {
+  const t = await setupApp();
+  try {
+    t.fake.issueCode("me-np", { profile: null, access: "me-np-acc" });
+    const { cookie } = await login(t.app, t.fake, t.base, { code: "me-np", access: "me-np-acc", profile: null });
+    const page = await httpReq(t.base, "/me", { headers: { Cookie: cookie } });
+    assert.equal(page.status, 200);
+    const csrf = csrfFromHtml(page.text);
+    const missing = await httpReq(t.base, "/me", {
+      method: "POST",
+      headers: { Cookie: cookie, Origin: ORIGIN, "Content-Type": "application/x-www-form-urlencoded" },
+      body: formBody({ _csrf: csrf, wakatime_username: "ghost_user_zz9", display_name: "Ghost", team_name: "Solo Team" }),
+    });
+    assert.equal(missing.status, 400);
+    assert.match(missing.text, /No WakaTime account named/);
+    assert.equal(get(t.app.db, "SELECT wakatime_username FROM users").wakatime_username, null);
   } finally {
     await t.cleanup();
   }

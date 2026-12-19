@@ -115,6 +115,7 @@ export async function startFakeWakaTime() {
     apiOverride: null, // (reqInfo) => {status, headers, body} | null
     tokenOverride: null, // (form) => {status, body} | null
     revokeOverride: null,
+    publicUsers: new Set(), // usernames that exist for unauthenticated /api/v1/users/<name>
     nextSeq: 1,
   };
 
@@ -228,6 +229,13 @@ export async function startFakeWakaTime() {
           }
           return jsonResponse(res, out.status || 200, out.body || {}, out.headers || {});
         }
+      }
+      const publicMatch = /^\/api\/v1\/users\/([^/]+)$/.exec(url.pathname);
+      if (publicMatch && publicMatch[1] !== "current" && !token) {
+        let name = publicMatch[1];
+        try { name = decodeURIComponent(name); } catch { /* use raw */ }
+        if (fake.publicUsers.has(name)) return jsonResponse(res, 200, { data: { username: name } });
+        return jsonResponse(res, 404, { error: "not found" });
       }
       if (!token || !fake.accessTokens.has(token)) {
         return jsonResponse(res, 401, { error: "unauthorized" });

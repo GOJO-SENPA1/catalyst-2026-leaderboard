@@ -75,6 +75,19 @@ function findOrCreateTeam(db, rawName, userId) {
   return { id: result.lastInsertRowid, name: clean.value };
 }
 
+async function checkWakaTimeUsername(wakatime, cfg, username) {
+  if (cfg.mock) return { ok: true };
+  try {
+    const exists = await wakatime.userExists(username);
+    if (!exists) {
+      return { ok: false, error: `No WakaTime account named "${username}". Check the spelling, then try again.` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: "Could not verify that WakaTime username with WakaTime right now. Try again in a moment." };
+  }
+}
+
 function uniqueUsername(db, username, excludeUserId) {
   const row = get(
     db,
@@ -344,6 +357,8 @@ export function createApp(overrides = {}) {
         if (!uniqueUsername(db, parsed.value, user.id)) {
           return fail("That WakaTime username is already linked to another participant. If this is you, sign in from your own session or contact an organizer.");
         }
+        const check = await checkWakaTimeUsername(wakatime, cfg, parsed.value);
+        if (!check.ok) return fail(check.error);
         username = parsed.value;
         usernameVerified = 0;
       }
@@ -413,6 +428,8 @@ export function createApp(overrides = {}) {
         if (!uniqueUsername(db, parsed.value, user.id)) {
           return fail("That WakaTime username is already linked to another participant.");
         }
+        const check = await checkWakaTimeUsername(wakatime, cfg, parsed.value);
+        if (!check.ok) return fail(check.error);
         username = parsed.value;
         usernameVerified = 0;
       }
