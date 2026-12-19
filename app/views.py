@@ -179,7 +179,9 @@ def create_app(cfg=None, db_file=None):
         # Read the token at request time so tests and .env changes are respected.
         gh = GitHub(conn=conn) if os.environ.get("GITHUB_TOKEN") else None
         try:
-            res = enroll_mod.enroll(conn, gh, cfg["event"]["github_org"], login, name, team)
+            fallback = os.environ.get("GITHUB_ORG_FALLBACK") or cfg["event"].get("github_org_fallback")
+            res = enroll_mod.enroll(conn, gh, cfg["event"]["github_org"], login, name, team,
+                                    fallback_org=fallback)
         except ValueError as exc:
             return render_template("join.html", cfg=cfg, result={"error": str(exc)},
                                    form={"login": login, "name": name, "team": team}), 400

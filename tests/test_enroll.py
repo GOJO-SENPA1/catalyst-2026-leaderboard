@@ -126,3 +126,33 @@ def test_invite_rate_limit_queues_pending(conn):
     assert "50 per 24 hours" in res["detail"]
     row = conn.execute("SELECT * FROM enrollments WHERE github_login='rateduser'").fetchone()
     assert row is not None and row["status"] == "pending"
+
+
+class FallbackGH(FakeGHWithUsers):
+    def __init__(self, capped_org="catafork", **kw):
+        super().__init__(existing=True, **kw)
+        self.capped_org = capped_org
+
+    def invite_org(self, org, login):
+        if org == self.capped_org:
+            raise GitHubError('403 https://api.github.com/orgs/%s/memberships/%s: '
+                              '{"message":"You have exceeded the organization invitation rate limit of 50 per 24 hours."}' % (org, login))
+        return super().invite_org(org, login)
+
+
+def test_rate_limited_primary_falls_back_to_backup_org(conn):
+    gh = FallbackGH()
+    res = enroll.enroll(conn, gh, "catafork", "backupuser", "Backup User", "Team B",
+                        fallback_org="PROJECT-MEDUSA")
+    assert res["status"] == "invited"
+    assert "PROJECT-MEDUSA" in res["detail"]
+    assert gh.invited == [("PROJECT-MEDUSA", "backupuser")]
+    row = conn.execute("SELECT * FROM enrollments WHERE github_login='backupuser'").fetchone()
+    assert row["status"] == "invited"
+
+
+def test_primary_org_used_when_not_capped(conn):
+    gh = FallbackGH(capped_org="nobody")
+    res = enroll.enroll(conn, gh, "catafork", "normaluser", fallback_org="PROJECT-MEDUSA")
+    assert res["status"] == "invited"
+    assert gh.invited == [("catafork", "normaluser")]

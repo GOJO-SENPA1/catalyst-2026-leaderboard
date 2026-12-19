@@ -7,7 +7,8 @@
     "window_end": "2026-12-20T09:00:00+05:45",
     "github_org": "catafork",
     "template_repo": "catafork/team-template",
-    "repo_slug_prefix": "team-"
+    "repo_slug_prefix": "team-",
+    "github_org_fallback": "PROJECT-MEDUSA"
   },
   "poll": {
     "interval_seconds": 120,

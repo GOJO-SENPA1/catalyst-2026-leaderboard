@@ -2,6 +2,8 @@
 
 Used by the public /join page. Needs a token with admin:org (classic) or
 Organization members: read and write (fine-grained). Never logs the token.
+If the primary org hits GitHub's 24-hour invitation cap, a fallback org
+(e.g. PROJECT-MEDUSA) can take the invite instead.
 """
 import re
 
@@ -11,6 +13,10 @@ from .github import GitHubError, RateLimited
 
 LOGIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 NO_TOKEN_DETAIL = "No GITHUB_TOKEN on the server: the invite is queued for an organiser."
+RATE_LIMIT_DETAIL = (
+    "GitHub's org invitation limits are full right now (50 per 24 hours for a new free org). "
+    "The request is saved — an organiser will add you to the org manually."
+)
 
 
 def normalize_login(value):
@@ -42,7 +48,39 @@ def _upsert(conn, login, display_name, team, status, detail, now_iso):
     return status, detail
 
 
-def enroll(conn, gh, org, login, display_name=None, team=None, now=None):
+def _attempt_org(gh, org, login):
+    """One org: confirm membership state or send the invite.
+
+    Returns (status, detail, rate_limited).
+    """
+    try:
+        membership = gh.org_membership(org, login)
+        state = (membership or {}).get("state")
+        if state == "active":
+            return "already_member", "Already a member of %s." % org, False
+        if state == "pending":
+            return "invited", "Invitation already sent. Check GitHub notifications or email to accept.", False
+        gh.invite_org(org, login)
+        return "invited", "Invitation sent. Accept it at github.com/orgs/%s/invitation." % org, False
+    except RateLimited:
+        return "failed", "GitHub rate limit. Try again in a few minutes.", False
+    except GitHubError as exc:
+        msg = str(exc)[:220]
+        low = msg.lower()
+        if "invitation rate limit" in low or "secondary rate limit" in low:
+            return "pending", "GitHub's %s invitation limit is full right now." % org, True
+        if "422" in msg:
+            return "invited", "GitHub already has a pending invitation for this username.", False
+        if "404" in msg:
+            return "failed", "GitHub could not find that username. Check the spelling.", False
+        if "403" in msg:
+            return "failed", "The org could not send the invite (check token admin:org scope and org name).", False
+        return "failed", "GitHub: " + msg, False
+    except Exception:
+        return "failed", "Unexpected error sending the invite. Tell an organiser.", False
+
+
+def enroll(conn, gh, org, login, display_name=None, team=None, now=None, fallback_org=None):
     """Invite `login` to the org. Returns {"login", "status", "detail"}.
 
     status: invited | already_member | pending (no token / queued) | failed
@@ -53,42 +91,32 @@ def enroll(conn, gh, org, login, display_name=None, team=None, now=None):
     display_name = (display_name or "").strip()[:120] or None
     team = (team or "").strip()[:120] or None
     now_iso = config.iso(now or config.now_utc())
-    key = login.lower()
 
     if gh is None:
         status, detail = _upsert(conn, login, display_name, team, "pending", NO_TOKEN_DETAIL, now_iso)
         return {"login": login, "status": status, "detail": detail}
 
+    status, detail = "failed", "Unexpected error sending the invite. Tell an organiser."
     try:
         # GitHub's PUT membership does not reject unknown names, so check the account exists first.
         if hasattr(gh, "get_user") and gh.get_user(login) is None:
             status, detail = "failed", "No GitHub account named \"%s\". Check the spelling, then try again." % login
         else:
-            membership = gh.org_membership(org, login)
-            state = (membership or {}).get("state")
-            if state == "active":
-                status, detail = "already_member", "Already a member of %s." % org
-            elif state == "pending":
-                status, detail = "invited", "Invitation already sent. Check GitHub notifications or email to accept."
-            else:
-                gh.invite_org(org, login)
-                status, detail = "invited", "Invitation sent. Accept it at github.com/orgs/%s/invitation." % org
+            orgs = [org]
+            if fallback_org and fallback_org.strip() and fallback_org.strip().lower() != org.strip().lower():
+                orgs.append(fallback_org.strip())
+            for idx, org_name in enumerate(orgs):
+                st, dt, rate_limited = _attempt_org(gh, org_name, login)
+                if rate_limited and idx < len(orgs) - 1:
+                    continue  # primary org is capped: try the fallback org
+                if rate_limited:
+                    st, dt = "pending", RATE_LIMIT_DETAIL
+                status, detail = st, dt
+                break
     except RateLimited:
         status, detail = "failed", "GitHub rate limit. Try again in a few minutes."
     except GitHubError as exc:
-        msg = str(exc)[:220]
-        if "invitation rate limit" in msg.lower() or "secondary rate limit" in msg.lower():
-            status = "pending"
-            detail = ("GitHub's org invitation limit (50 per 24 hours) is full right now. "
-                      "The request is saved — an organiser will add you to the org manually.")
-        elif "422" in msg:
-            status, detail = "invited", "GitHub already has a pending invitation for this username."
-        elif "404" in msg:
-            status, detail = "failed", "GitHub could not find that username. Check the spelling."
-        elif "403" in msg:
-            status, detail = "failed", "The org could not send the invite (check token admin:org scope and org name)."
-        else:
-            status, detail = "failed", "GitHub: " + msg
+        status, detail = "failed", "GitHub: " + str(exc)[:220]
     except Exception:
         status, detail = "failed", "Unexpected error sending the invite. Tell an organiser."
 

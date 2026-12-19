@@ -59,13 +59,14 @@ export default async (request) => {
   if (!login) {
     return json({ error: "Enter a GitHub username (letters, numbers and single hyphens, up to 39 chars)." }, 400);
   }
-  const org = process.env.GITHUB_ORG || "catafork";
+  const org = (process.env.GITHUB_ORG || "catafork").trim();
+  const fallbackOrg = (process.env.GITHUB_ORG_FALLBACK || "PROJECT-MEDUSA").trim();
   const displayName = String(payload.name || "").trim().slice(0, 120) || null;
   const team = String(payload.team || "").trim().slice(0, 120) || null;
   const token = process.env.GITHUB_TOKEN || "";
   const now = new Date().toISOString();
 
-  let status, detail;
+  let status, detail, usedOrg = null;
 
   if (!token) {
     status = "pending";
@@ -84,55 +85,73 @@ export default async (request) => {
         status = "failed";
         detail = `GitHub said ${ures.status} while looking up that account.`;
       } else {
-        const mres = await gh(`/orgs/${encodeURIComponent(org)}/memberships/${encodeURIComponent(login)}`);
-        if (mres.status === 200) {
-          const m = await mres.json();
-          if (m.state === "active") {
-            status = "already_member";
-            detail = `Already a member of ${org}.`;
-          } else {
-            status = "invited";
-            detail = "Invitation already sent. Check GitHub notifications or email to accept.";
-          }
-        } else if (mres.status === 404) {
-          const put = await gh(`/orgs/${encodeURIComponent(org)}/memberships/${encodeURIComponent(login)}`, {
-            method: "PUT",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ role: "member" }),
-          });
-          const pj = await put.json().catch(() => ({}));
-          if (put.ok && (pj.state === "pending" || pj.state === "active")) {
-            status = "invited";
-            detail = `Invitation sent. Accept it at github.com/orgs/${org}/invitation.`;
-          } else if (put.status === 422) {
-            status = "invited";
-            detail = "GitHub already has a pending invitation for this username.";
-          } else if (put.status === 403) {
-            const msg = String(pj.message || "");
-            if (/invitation rate limit|secondary rate limit|rate limit/i.test(msg)) {
-              status = "pending";
-              detail = "GitHub's org invitation limit (50 per 24 hours) is full right now. Your request is saved — an organiser will add you to the org manually. You do not need to resubmit.";
-            } else {
-              status = "failed";
-              detail = "The org could not send the invite (check the token's admin:org scope and org name).";
+        async function tryOrg(orgName) {
+          const mres = await gh(`/orgs/${encodeURIComponent(orgName)}/memberships/${encodeURIComponent(login)}`);
+          if (mres.status === 200) {
+            const m = await mres.json().catch(() => ({}));
+            if (m.state === "active") {
+              return { status: "already_member", detail: `Already a member of ${orgName}.`, rateLimited: false, org: orgName };
             }
-          } else if (put.status === 404) {
-            status = "failed";
-            detail = "GitHub could not find that username. Check the spelling.";
-          } else if (put.ok) {
-            status = "failed";
-            detail = "GitHub did not confirm the invitation. Try again in a minute.";
-          } else {
-            status = "failed";
-            detail = `GitHub said ${put.status}.`;
+            return { status: "invited", detail: `Invitation to ${orgName} already sent. Check GitHub notifications or email to accept.`, rateLimited: false, org: orgName };
           }
-        } else if (mres.status === 403 || mres.status === 429) {
-          status = "failed";
-          detail = "GitHub rate limit or token permission problem. Try again in a few minutes.";
-        } else {
-          status = "failed";
-          detail = `GitHub said ${mres.status}.`;
+          if (mres.status === 404) {
+            const put = await gh(`/orgs/${encodeURIComponent(orgName)}/memberships/${encodeURIComponent(login)}`, {
+              method: "PUT",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ role: "member" }),
+            });
+            const pj = await put.json().catch(() => ({}));
+            if (put.ok && (pj.state === "pending" || pj.state === "active")) {
+              return { status: "invited", detail: `Invitation sent to ${orgName}. Accept it at github.com/orgs/${orgName}/invitation. Your team repo invite comes separately.`, rateLimited: false, org: orgName };
+            }
+            if (put.status === 422) {
+              return { status: "invited", detail: `GitHub already has a pending invitation to ${orgName} for this username.`, rateLimited: false, org: orgName };
+            }
+            if (put.status === 403) {
+              const msg = String(pj.message || "");
+              if (/invitation rate limit|secondary rate limit|rate limit/i.test(msg)) {
+                return { status: "pending", detail: `GitHub's ${orgName} invitation limit is full right now.`, rateLimited: true, org: orgName };
+              }
+              return { status: "failed", detail: "The org could not send the invite (check the token's admin:org scope and org name).", rateLimited: false, org: orgName };
+            }
+            if (put.status === 404) {
+              return { status: "failed", detail: "GitHub could not find that username. Check the spelling.", rateLimited: false, org: orgName };
+            }
+            if (put.ok) {
+              return { status: "failed", detail: "GitHub did not confirm the invitation. Try again in a minute.", rateLimited: false, org: orgName };
+            }
+            return { status: "failed", detail: `GitHub said ${put.status}.`, rateLimited: false, org: orgName };
+          }
+          if (mres.status === 403 || mres.status === 429) {
+            return { status: "failed", detail: "GitHub rate limit or token permission problem. Try again in a few minutes.", rateLimited: false, org: orgName };
+          }
+          return { status: "failed", detail: `GitHub said ${mres.status}.`, rateLimited: false, org: orgName };
         }
+
+        let chosen = await tryOrg(org);
+        if (chosen.rateLimited && fallbackOrg && fallbackOrg.toLowerCase() !== org.toLowerCase()) {
+          const backup = await tryOrg(fallbackOrg);
+          if (!backup.rateLimited) {
+            chosen = backup;
+          } else {
+            chosen = {
+              status: "pending",
+              rateLimited: true,
+              org: null,
+              detail: "GitHub's org invitation limits are full right now. Your request is saved — an organiser will add you to the org manually. You do not need to resubmit.",
+            };
+          }
+        } else if (chosen.rateLimited) {
+          chosen = {
+            status: "pending",
+            rateLimited: true,
+            org: null,
+            detail: "GitHub's org invitation limit (50 per 24 hours) is full right now. Your request is saved — an organiser will add you to the org manually. You do not need to resubmit.",
+          };
+        }
+        status = chosen.status;
+        detail = chosen.detail;
+        if (chosen.org) usedOrg = chosen.org;
       }
     } catch (_) {
       status = "failed";
@@ -143,7 +162,7 @@ export default async (request) => {
   const row = { login: login.toLowerCase(), display_name: displayName, team, status, detail, at: now };
   // Only real outcomes are stored; failed attempts (typos, missing accounts) stay out of the roster.
   if (status !== "failed") await saveEnrollment(row);
-  return json({ login, status, detail });
+  return json({ login, status, detail, org: usedOrg });
 };
 
 export const config = { path: "/api/join" };
