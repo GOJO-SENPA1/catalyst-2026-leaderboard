@@ -146,7 +146,6 @@ async function setNetlifyLiveUrl({ token, siteId, value }) {
   const exists = Array.isArray(envVars) && envVars.some((e) => e.key === "LIVE_URL");
   const entry = {
     key: "LIVE_URL",
-    scopes: ["builds", "functions", "runtime"],
     values: [{ value, context: "all" }],
   };
   if (exists) {
