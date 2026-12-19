@@ -73,6 +73,9 @@ jobs:
           git commit -m "board: refresh $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "no board change"
           git push origin HEAD:main || echo "push skipped"
 
+      - name: Install Node dependencies for Netlify Functions bundling
+        run: npm ci --no-audit --no-fund
+
       - name: Deploy site to Netlify (skipped when NETLIFY_AUTH_TOKEN is not set)
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}

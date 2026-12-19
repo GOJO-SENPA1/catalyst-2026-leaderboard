@@ -159,7 +159,8 @@ export default async (request) => {
     }
   }
 
-  const row = { login: login.toLowerCase(), display_name: displayName, team, status, detail, at: now };
+  console.log("join-attempt", login.toLowerCase(), status, usedOrg || "-");
+  const row = { login: login.toLowerCase(), display_name: displayName, team, status, detail, at: now, org: usedOrg || null };
   // Only real outcomes are stored; failed attempts (typos, missing accounts) stay out of the roster.
   if (status !== "failed") await saveEnrollment(row);
   return json({ login, status, detail, org: usedOrg });
