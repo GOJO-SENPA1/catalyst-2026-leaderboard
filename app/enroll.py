@@ -77,7 +77,11 @@ def enroll(conn, gh, org, login, display_name=None, team=None, now=None):
         status, detail = "failed", "GitHub rate limit. Try again in a few minutes."
     except GitHubError as exc:
         msg = str(exc)[:220]
-        if "422" in msg:
+        if "invitation rate limit" in msg.lower() or "secondary rate limit" in msg.lower():
+            status = "pending"
+            detail = ("GitHub's org invitation limit (50 per 24 hours) is full right now. "
+                      "The request is saved — an organiser will add you to the org manually.")
+        elif "422" in msg:
             status, detail = "invited", "GitHub already has a pending invitation for this username."
         elif "404" in msg:
             status, detail = "failed", "GitHub could not find that username. Check the spelling."

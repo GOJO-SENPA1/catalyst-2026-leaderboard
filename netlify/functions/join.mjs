@@ -108,8 +108,14 @@ export default async (request) => {
             status = "invited";
             detail = "GitHub already has a pending invitation for this username.";
           } else if (put.status === 403) {
-            status = "failed";
-            detail = "The org could not send the invite (check the token's admin:org scope and org name).";
+            const msg = String(pj.message || "");
+            if (/invitation rate limit|secondary rate limit|rate limit/i.test(msg)) {
+              status = "pending";
+              detail = "GitHub's org invitation limit (50 per 24 hours) is full right now. Your request is saved — an organiser will add you to the org manually. You do not need to resubmit.";
+            } else {
+              status = "failed";
+              detail = "The org could not send the invite (check the token's admin:org scope and org name).";
+            }
           } else if (put.status === 404) {
             status = "failed";
             detail = "GitHub could not find that username. Check the spelling.";

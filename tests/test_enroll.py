@@ -116,3 +116,13 @@ def test_existing_account_still_invited(conn):
     res = enroll.enroll(conn, gh, "catafork", "realuser")
     assert res["status"] == "invited"
     assert gh.invited == [("catafork", "realuser")]
+
+def test_invite_rate_limit_queues_pending(conn):
+    err = GitHubError('403 https://api.github.com/orgs/catafork/memberships/newuser: '
+                      '{"message":"You have exceeded the organization invitation rate limit of 50 per 24 hours."}')
+    gh = FakeGHWithUsers(existing=True, invite_error=err)
+    res = enroll.enroll(conn, gh, "catafork", "rateduser", "Rate User", "Team R")
+    assert res["status"] == "pending"
+    assert "50 per 24 hours" in res["detail"]
+    row = conn.execute("SELECT * FROM enrollments WHERE github_login='rateduser'").fetchone()
+    assert row is not None and row["status"] == "pending"
