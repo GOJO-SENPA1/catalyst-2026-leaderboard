@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Catalyst 2026 — Live Code Time Participant Guide</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans', 'Segoe UI', system-ui, sans-serif; color: #111a44; background: #fff;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; background: #fbfaf4;
+    page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+
+  /* ---------- page 1 hero ---------- */
+  .hero { background: #0b1230; color: #f3efe2; padding: 10mm 15mm 9mm; display: flex;
+    justify-content: space-between; align-items: center; gap: 8mm; border-bottom: 2.2mm solid #ffc928; }
+  .hero .eyebrow { font-size: 9pt; letter-spacing: .2em; text-transform: uppercase; color: #ffc928;
+    font-weight: 700; margin-bottom: 2mm; }
+  .hero h1 { margin: 0; font-size: 34pt; line-height: 0.98; font-weight: 800; letter-spacing: -0.02em; }
+  .hero .tagline { margin-top: 2.4mm; font-size: 13pt; color: #f3efe2; opacity: .92; }
+  .hero .event { margin-top: 3mm; font-size: 9.5pt; color: #b7c0e0; line-height: 1.5; }
+  .hero .event b { color: #f3efe2; }
+  .qr-card { background: #fff; border-radius: 3mm; padding: 3mm 3mm 2.2mm; text-align: center;
+    flex: 0 0 auto; width: 44mm; }
+  .qr-card img { width: 34mm; height: 34mm; display: block; margin: 0 auto; }
+  .qr-card .cap { margin-top: 1.4mm; font-size: 7.6pt; font-weight: 800; letter-spacing: .08em;
+    text-transform: uppercase; color: #0b1230; line-height: 1.25; }
+  .qr-card .sub { font-size: 6.6pt; color: #66708f; margin-top: .5mm; }
+
+  .content { padding: 6mm 15mm 0; }
+  .lede { font-size: 10.2pt; line-height: 1.45; color: #28325c; margin: 0 0 3.4mm; }
+  .lede b { color: #0b1230; }
+  .chips { display: flex; gap: 3mm; margin: 0 0 4mm; }
+  .chip { flex: 1; background: #fff; border: 0.4mm solid #e2ddcb; border-radius: 2.5mm; padding: 2.4mm 3.2mm; }
+  .chip .k { font-size: 7.3pt; letter-spacing: .12em; text-transform: uppercase; color: #8b7a2d;
+    font-weight: 800; margin-bottom: 1mm; }
+  .chip .v { font-size: 9.2pt; font-weight: 700; color: #0b1230; line-height: 1.3; }
+  .chip .v small { display: block; font-weight: 500; color: #5f6788; font-size: 7.8pt; margin-top: .8mm; }
+
+  h2.section { font-size: 12.5pt; margin: 0 0 2.5mm; color: #0b1230; font-weight: 800;
+    display: flex; align-items: center; gap: 2.5mm; }
+  h2.section::before { content: ''; width: 3.2mm; height: 3.2mm; background: #ffc928; display: inline-block; }
+
+  .step { display: flex; gap: 4mm; background: #fff; border: 0.4mm solid #e2ddcb; border-radius: 2.5mm;
+    padding: 2.6mm 4mm; margin-bottom: 2.2mm; align-items: flex-start; }
+  .step .num { flex: 0 0 auto; width: 7.8mm; height: 7.8mm; border-radius: 50%; background: #0b1230;
+    color: #ffc928; font-weight: 800; font-size: 11pt; display: flex; align-items: center; justify-content: center;
+    margin-top: .4mm; }
+  .step .body { flex: 1; }
+  .step .t { font-size: 10.8pt; font-weight: 800; color: #0b1230; margin-bottom: 1mm; }
+  .step .d { font-size: 8.8pt; line-height: 1.4; color: #3a446d; }
+  .step .d b { color: #0b1230; }
+  .step .d code { font-family: 'Noto Sans Mono', 'DejaVu Sans Mono', monospace; font-size: 8.4pt;
+    background: #f1eee2; padding: .3mm 1.1mm; border-radius: .8mm; color: #0b1230; }
+  .step .mini-qr { flex: 0 0 auto; width: 19mm; text-align: center; }
+  .step .mini-qr img { width: 17mm; height: 17mm; display: block; margin: 0 auto; }
+  .step .mini-qr span { display: block; font-size: 6.4pt; color: #66708f; margin-top: .5mm; }
+
+  .callout { background: #0b1230; color: #f3efe2; border-radius: 2.5mm; padding: 3.2mm 4.5mm;
+    display: flex; gap: 4mm; align-items: center; margin-top: 2mm; }
+  .callout .badge { flex: 0 0 auto; background: #ffc928; color: #0b1230; font-weight: 800; font-size: 7.6pt;
+    letter-spacing: .1em; text-transform: uppercase; padding: 1.4mm 2.2mm; border-radius: 1.2mm; }
+  .callout .txt { font-size: 8.6pt; line-height: 1.4; color: #e9e5d6; }
+  .callout .txt b { color: #ffc928; }
+
+  /* ---------- page 2 ---------- */
+  .topbar { background: #0b1230; color: #f3efe2; padding: 7mm 15mm 6mm; border-bottom: 2.2mm solid #ffc928;
+    display: flex; justify-content: space-between; align-items: baseline; }
+  .topbar .eyebrow { font-size: 8pt; letter-spacing: .2em; text-transform: uppercase; color: #ffc928; font-weight: 700; }
+  .topbar .title { font-size: 18pt; font-weight: 800; letter-spacing: -0.01em; }
+  .content2 { padding: 7mm 15mm 0; }
+  .two-col { display: flex; gap: 5mm; }
+  .two-col > div { flex: 1; }
+
+  .panel { background: #fff; border: 0.4mm solid #e2ddcb; border-radius: 2.5mm; padding: 3.6mm 4mm; margin-bottom: 3.4mm; }
+  .panel h3 { margin: 0 0 1.8mm; font-size: 10.4pt; color: #0b1230; font-weight: 800; }
+  .panel p { margin: 0 0 1.4mm; font-size: 8.5pt; line-height: 1.42; color: #3a446d; }
+  .panel p:last-child { margin-bottom: 0; }
+  .panel ul { margin: 0; padding-left: 4.2mm; }
+  .panel li { font-size: 8.5pt; line-height: 1.45; color: #3a446d; margin-bottom: 1mm; }
+  .panel li b { color: #0b1230; }
+  .panel .tag { display: inline-block; background: #fff4cc; color: #6b5a12; font-size: 7pt; font-weight: 800;
+    text-transform: uppercase; letter-spacing: .08em; padding: .7mm 1.8mm; border-radius: 1mm; margin-bottom: 1.5mm; }
+
+  table.q { width: 100%; border-collapse: collapse; margin-top: 1mm; }
+  table.q td { padding: 1.55mm 2mm; font-size: 8.1pt; line-height: 1.38; vertical-align: top;
+    border-top: 0.3mm solid #e6e2d3; color: #3a446d; }
+  table.q tr:first-child td { border-top: none; }
+  table.q td.qc { width: 31%; font-weight: 800; color: #0b1230; }
+  table.q td b { color: #0b1230; }
+
+  .boardrow { display: flex; gap: 3mm; margin-bottom: 3mm; }
+  .boardcard { flex: 1; background: #0b1230; color: #f3efe2; border-radius: 2.5mm; padding: 3.2mm 3.6mm; }
+  .boardcard h4 { margin: 0 0 1.2mm; font-size: 9.6pt; color: #ffc928; font-weight: 800; }
+  .boardcard p { margin: 0; font-size: 7.9pt; line-height: 1.42; color: #d7dcef; }
+  .boardcard code { font-family: 'Noto Sans Mono', monospace; font-size: 7.4pt; color: #f3efe2; }
+
+  .qr-row { display: flex; gap: 4mm; align-items: stretch; margin-top: 2mm; }
+  .qr-tile { flex: 1; background: #fff; border: 0.4mm solid #e2ddcb; border-radius: 2.5mm; padding: 2.4mm;
+    display: flex; gap: 2.5mm; align-items: center; }
+  .qr-tile img { width: 17mm; height: 17mm; flex: 0 0 auto; }
+  .qr-tile .qt { min-width: 0; }
+  .qr-tile .qt b { display: block; font-size: 8.4pt; color: #0b1230; }
+  .qr-tile .qt span { display: block; font-size: 7pt; color: #5f6788; word-break: break-all; line-height: 1.3; margin-top: .6mm; }
+
+  .footer { position: absolute; left: 0; right: 0; bottom: 0; padding: 4mm 15mm; background: #fbfaf4;
+    border-top: 0.35mm solid #dcd7c5; display: flex; justify-content: space-between; align-items: center;
+    font-size: 7.4pt; color: #6b7191; }
+  .footer b { color: #0b1230; }
+  .footer .pg { font-weight: 800; color: #0b1230; }
+</style>
+</head>
+<body>
+
+<!-- ================= PAGE 1 ================= -->
+<section class="page">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Arniko Hack Club · Catalyst 2026</div>
+      <h1>Live Code Time</h1>
+      <div class="tagline">Participant guide — get your coding on the board</div>
+      <div class="event">
+        <b>19 Dec 2026, 09:00 → 20 Dec 2026, 09:00 NPT</b><br>
+        Saptakoshi Party Palace, Biratnagar · 24-hour event window
+      </div>
+    </div>
+    <div class="qr-card">
+      <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATYAAAE2AQMAAADRcizqAAAABlBMVEUAAAD///+l2Z/dAAAAAnRSTlP//8i138cAAAAJcEhZcwAACxIAAAsSAdLdfvwAAAHqSURBVGiB7ZpBrsMgDERHygE4ElfnSDkA0lTYBpL+Lrr4cTfDIqrCSxczsrGdgN8tiEvSpSEWyR6XVkhU9rlVxDFNl2LGGDJNqifGxrzXxGXq0ocz5lYHqnG+O+4NQ8XhJ7pgBNN50INnxJG4/kNdioXQwZ3XxPV8XRh5LXzD/dj5m//E4UldMDc8kd0uH+sDcXhQl70ajqi+qpVgbqgvcUzSpU17LITcxjrrsBlR4lqWLpHIDtqRb+YxThwPochr4pinSx1GeTB5cRwd5AomcSVLF87qy36FUX08GzaOtkVcSdKl7Q0/bDAznFkWhopDmi7dPXLOkhsttlYc7X5GHJ7Whda4L988mBBw2Oj5TxxSdMGabs2SuM6W0XyL/CcOWbqQG3G3rsXY9k3c8bguzWLmXoK1OXdcAzBxzNKlhFuWzWIEfEbb4tz13BfHBF0wYmbe49XBldfEMUkXjjUQy2HeRlqLYn28/4u4M0mXvSKbMXzzkvjjHFhce0yXtubyMUjp17DadbE45OhSzLTb1yfVzYvLe7yJ46O69PWe3Q56ronwW/4Tx1xdir0YOdZ7dnti5TVxTNYF0TLC2nq3LM4ecUjThZHX9oQFt89SxCFTF8xz/zJIOddrxd03imOGLt8tiPu4/luXF6DUqx2ih/47AAAAAElFTkSuQmCC" alt="QR code to the live board">
+      <div class="cap">Scan to open<br>the live board</div>
+      <div class="sub">catalyst-2026-320.netlify.app/live</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <p class="lede">
+      The live board shows each participant's <b>WakaTime code time inside the event window</b>, per editor and per
+      team, plus who is coding right now. There is no custom extension to install: use the normal
+      <b>WakaTime plugin for your editor or AI coding tool</b>, then connect it to the board once.
+    </p>
+
+    <div class="chips">
+      <div class="chip"><div class="k">What counts</div><div class="v">Code time inside 09:00 → 09:00
+        <small>AI coding counts as coding. Time before 09:00 and after 09:00 is clipped out.</small></div></div>
+      <div class="chip"><div class="k">What you need</div><div class="v">WakaTime account + plugin
+        <small>Cursor, VS Code, JetBrains, Neovim, Zed, Claude Code, Codex, Copilot and more.</small></div></div>
+      <div class="chip"><div class="k">Time to set up</div><div class="v">About 2 minutes
+        <small>One WakaTime approval, then set display name and team.</small></div></div>
+    </div>
+
+    <h2 class="section">Quick start — 4 steps</h2>
+
+    <div class="step">
+      <div class="num">1</div>
+      <div class="body">
+        <div class="t">Install WakaTime for your editor or AI tool</div>
+        <div class="d">Install the official WakaTime plugin for what you actually use:
+          <b>Cursor, VS Code, JetBrains, Neovim / Vim, Zed, Sublime, Claude Code, Codex, Copilot</b> and more.
+          Plugin list: <code>wakatime.com/plugins</code>. Make sure it is logged in and sending heartbeats.</div>
+      </div>
+      <div class="mini-qr"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATYAAAE2AQMAAADRcizqAAAABlBMVEUAAAD///+l2Z/dAAAAAnRSTlP//8i138cAAAAJcEhZcwAACxIAAAsSAdLdfvwAAAHmSURBVGiB7VpLrsQwCLOUA/RIvXqOlANEYpQA+czrYhYvdGMWVdt4NkYYQwfyW4C4IF4yLERKEgBJ9N0t1Y8u4hDGy9UTU9tdO+gXx2nSMnEI5KXqqUiBplHaO7voI3H5BV5G4dz9jji8ykvu4ubVo3VEHMJ5EVlPS5JeUZ7Lv/pHHE7yAu/7i5pdo+08+APicJCXr9DCgVbPDOIQxEseidK+37LViqllq5dQUzjichQv2u3bo1pix5nWtbuua8QhiBex6tFhpc2NsjWbRdeIk/O81O1Um39vL6mX0FJHxOE8LyXZwaJm6BuWsWvpeSNOYniBWeKeKL1co7amrhGHEF5aaLf3aRFjRBm5JE6ieCnmgX0oweKLh7gRhyBe8hwPdUasrnC7rhGHEF7WbYq5YbSKcl3zPRdxCOEla6KsetZfFOs4S36Jk9O8yProRrhMhzz1j7g7gJesLX9uG0V9sS0kbdlF3BXEywzrOMkdgO65tnmfOJzmJQ/3ZTNJXRyATZDESRwvV0+af6NaP7aLTfSma8TlEF6q50j7THWZ82IiTl7hRTZfjLGrby+Jk3Be8rKST+bI9G903/+PIA4HeZGha/YxESNv2/dG4u4IXrBtt8yRifviB39A3ElefgsQ9xj/zcsHwyUFS9vvPZQAAAAASUVORK5CYII=" alt="WakaTime plugins QR"><span>wakatime.com/plugins</span></div>
+    </div>
+
+    <div class="step">
+      <div class="num">2</div>
+      <div class="body">
+        <div class="t">Create or sign in to your free WakaTime account</div>
+        <div class="d">Go to <code>wakatime.com</code> and sign up or log in. Your plugin should now be
+          recording activity. Check your WakaTime dashboard if you are unsure.</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">3</div>
+      <div class="body">
+        <div class="t">Open the live board and click “Connect WakaTime”</div>
+        <div class="d">Scan the QR at the top or open <code>catalyst-2026-320.netlify.app/live</code>, then click
+          <b>Connect WakaTime</b>. Approve the read-only request on WakaTime:
+          <b>read_summaries</b> + <b>read_heartbeats</b>. We never ask for your email or write access, and your
+          WakaTime API key is never shared with us.</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">4</div>
+      <div class="body">
+        <div class="t">Set your board profile and join your team</div>
+        <div class="d">On the welcome page, enter your <b>WakaTime username</b> (the part after <code>@</code> in your
+          WakaTime profile URL, for example <code>wakatime.com/@yourname</code> — free accounts may show a UUID;
+          copy it exactly). Set the <b>display name</b> shown on the board, pick your <b>team</b> from the list or
+          create it with your team's exact name, then save. You can change all of this later in <b>My settings</b>.</div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="badge">Keep coding</div>
+      <div class="txt">Totals update only when WakaTime syncs — usually within <b>45–120 seconds</b> while you are
+        active, up to 5 minutes when idle. There are no fake ticking timers. <b>“Now coding”</b> appears when your
+        latest coding heartbeat is within <b>5 minutes</b>.</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span><b>Live board:</b> catalyst-2026-320.netlify.app/live</span>
+    <span><b>Main board:</b> catalyst-2026-320.netlify.app</span>
+    <span class="pg">1 / 2</span>
+  </div>
+</section>
+
+<!-- ================= PAGE 2 ================= -->
+<section class="page">
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">Catalyst 2026 · Live Code Time</div>
+      <div class="title">On the board, settings & troubleshooting</div>
+    </div>
+    <div style="font-size:8pt;color:#b7c0e0;text-align:right">Keep this page handy<br>during the event</div>
+  </div>
+
+  <div class="content2">
+    <div class="two-col">
+      <div>
+        <h2 class="section" style="font-size:11pt;margin-bottom:2.5mm">What you will see</h2>
+        <div class="panel">
+          <ul>
+            <li><b>Now coding:</b> participants whose latest coding heartbeat is within 5 minutes, with current editor and language.</li>
+            <li><b>Individuals:</b> rank, display name with team underneath, active state, current editor, clipped code time, and an expandable per-editor split.</li>
+            <li><b>Teams:</b> combined team code time, member count, active count, top contributor and editor split.</li>
+            <li><b>Filters:</b> filter by team or editor, or search by name / team.</li>
+          </ul>
+        </div>
+
+        <h2 class="section" style="font-size:11pt;margin-bottom:2.5mm">Your settings</h2>
+        <div class="panel">
+          <div class="tag">legion.taildd9e57.ts.net/me</div>
+          <ul>
+            <li><b>Display name &amp; team:</b> change them any time.</li>
+            <li><b>Show my current project:</b> off by default. Turn on only if you want project names public.</li>
+            <li><b>Hide me from the public leaderboard:</b> removes you from Individuals, Now coding, team totals and editor breakdowns.</li>
+            <li><b>Disconnect &amp; delete:</b> revokes the WakaTime token and deletes your data from this service.</li>
+          </ul>
+        </div>
+
+        <h2 class="section" style="font-size:11pt;margin-bottom:2.5mm">Privacy</h2>
+        <div class="panel">
+          <p>WakaTime tokens are encrypted at rest and never sent to a browser. The public board shows only your
+            display name, team, code time, editors, active status, language, and project only if you opt in.
+            Your email is never requested and your WakaTime API key is never shared.</p>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="section" style="font-size:11pt;margin-bottom:2.5mm">Troubleshooting</h2>
+        <div class="panel" style="padding-top:2.4mm">
+          <table class="q">
+            <tr><td class="qc">My time shows 0m</td><td>The board only counts time inside the event window (19 Dec 09:00 → 20 Dec 09:00 NPT). Make sure your WakaTime plugin is sending heartbeats, then wait ~45–120 s.</td></tr>
+            <tr><td class="qc">I'm not on the board</td><td>Finish the welcome page or <b>My settings</b>: display name and team must be saved. Reconnect WakaTime if your session expired.</td></tr>
+            <tr><td class="qc">“Now coding” vanished</td><td>You have no coding heartbeat in the last 5 minutes (idle, browsing or away). Keep coding with the plugin active.</td></tr>
+            <tr><td class="qc">AI tools</td><td>WakaTime supports Claude Code, Codex, Cursor, Copilot and more. Enable WakaTime for the AI tool you use. AI coding counts as coding; browser-only chat without a plugin is not tracked.</td></tr>
+            <tr><td class="qc">Find my WakaTime username</td><td>Click your avatar in WakaTime → open your profile. The URL is <code>wakatime.com/@&lt;username&gt;</code>; use everything after <code>@</code> (free accounts may be a UUID).</td></tr>
+            <tr><td class="qc">Connect WakaTime error</td><td>Open the live board from the official link, enable cookies, and retry. If it says invalid redirect, call an organizer.</td></tr>
+            <tr><td class="qc">Wrong team or typo</td><td>Change it in <b>My settings</b>, or ask an organizer — admins can rename, merge or delete teams.</td></tr>
+            <tr><td class="qc">Project name visible</td><td>Off by default. Toggle <b>Show my current project</b> in My settings if you want it shown.</td></tr>
+            <tr><td class="qc">Leave / hide</td><td>Opt out or disconnect from <b>My settings</b> at any time.</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="boardrow">
+      <div class="boardcard">
+        <h4>Live board — code time</h4>
+        <p>WakaTime minutes inside the 24-hour window, per participant and team, with editors and Now coding.
+          <code>catalyst-2026-320.netlify.app/live</code></p>
+      </div>
+      <div class="boardcard">
+        <h4>Main board — building activity</h4>
+        <p>Teams ranked by GitHub building activity: commit rhythm, teamwork balance, checkpoint progress and MVP-to-final consistency.
+          <code>catalyst-2026-320.netlify.app</code></p>
+      </div>
+    </div>
+
+    <div class="qr-row">
+      <div class="qr-tile">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATYAAAE2AQMAAADRcizqAAAABlBMVEUAAAD///+l2Z/dAAAAAnRSTlP//8i138cAAAAJcEhZcwAACxIAAAsSAdLdfvwAAAHqSURBVGiB7ZpBrsMgDERHygE4ElfnSDkA0lTYBpL+Lrr4cTfDIqrCSxczsrGdgN8tiEvSpSEWyR6XVkhU9rlVxDFNl2LGGDJNqifGxrzXxGXq0ocz5lYHqnG+O+4NQ8XhJ7pgBNN50INnxJG4/kNdioXQwZ3XxPV8XRh5LXzD/dj5m//E4UldMDc8kd0uH+sDcXhQl70ajqi+qpVgbqgvcUzSpU17LITcxjrrsBlR4lqWLpHIDtqRb+YxThwPochr4pinSx1GeTB5cRwd5AomcSVLF87qy36FUX08GzaOtkVcSdKl7Q0/bDAznFkWhopDmi7dPXLOkhsttlYc7X5GHJ7Whda4L988mBBw2Oj5TxxSdMGabs2SuM6W0XyL/CcOWbqQG3G3rsXY9k3c8bguzWLmXoK1OXdcAzBxzNKlhFuWzWIEfEbb4tz13BfHBF0wYmbe49XBldfEMUkXjjUQy2HeRlqLYn28/4u4M0mXvSKbMXzzkvjjHFhce0yXtubyMUjp17DadbE45OhSzLTb1yfVzYvLe7yJ46O69PWe3Q56ronwW/4Tx1xdir0YOdZ7dnti5TVxTNYF0TLC2nq3LM4ecUjThZHX9oQFt89SxCFTF8xz/zJIOddrxd03imOGLt8tiPu4/luXF6DUqx2ih/47AAAAAElFTkSuQmCC" alt="Live board QR">
+        <div class="qt"><b>Live board</b><span>catalyst-2026-320<br>.netlify.app/live</span></div>
+      </div>
+      <div class="qr-tile">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATYAAAE2AQMAAADRcizqAAAABlBMVEUAAAD///+l2Z/dAAAAAnRSTlP//8i138cAAAAJcEhZcwAACxIAAAsSAdLdfvwAAAHrSURBVGiB7ZrJrcMwDEQHcAEqya2rJBdgYD64ScoG5PDFXMhDEEvPlyG4SQa/MxSXpEuHGzsO4rwA/SF5x1Yr7kzTpaljbpCCoJE45bE3WRPrxSFRl1t2dUPWcJC8DvqaOrQ4/kAXWvRQgqm4/ntdSNklAXGexlFxSNeFntfkn5WYbq99yH/FYacuGHXfktu9/LzvD4rbqMtqunFECJlDzYpDki49YganLGhzDMt1syMrrufpoo+z2nNw/u6cU4q7E3S5PYdZiZFQil0+9QfFcb8usEpia8vI2GO297xWHFN0aWNuVC76sBlHL/NlcdioC7TQezbzwxVEsVnyWnHI0IVSXeygUf9pxRl5jcNvxTFHF44jrrYWf1rtWfrn4pChy3UsI4py9BNI7wCmf4tjgi7wK5JxGAwp/pHXbGIpriXp0mNw9+nEzDPcqELFme3XRczTV0QUx1nkQ/4rrifo0u2iarTE4jV32eLB4pCkyzSLGd1crhVjji8OKbr0SGWR3Ljes0eDVlzL0qWp03RklOK/lJ3olV++Qymub9TlXu5113N5MxtbikO+LpflMK4Ty6fvI4rDbl26n/kyLks+xFFx3KoLR16Lwy48fLGlrxZ3JOkCt3kizNmCKffcHxTHfbp8Zyjurf23Ln8SQGpPwSP2hwAAAABJRU5ErkJggg==" alt="Settings QR">
+        <div class="qt"><b>My settings</b><span>legion.taildd9e57<br>.ts.net/me</span></div>
+      </div>
+      <div class="qr-tile">
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAV4AAAFeAQMAAAD35eVZAAAABlBMVEUAAAD///+l2Z/dAAAAAnRSTlP//8i138cAAAAJcEhZcwAACxIAAAsSAdLdfvwAAAJASURBVGiB7ZtLjsNACESRfAAfyVfnSD5ASzVqGmjsySY7IhWLkeO8ZFGEb3sEX5gQ7qiGihtwi0DPIXJhiMgJ+JXZSfjqqcZprhzF8SJyALiPBa+bSli6qjGmL8d09zHv+ZXdW/D8RRAev6KGTCenp+2zhPE7ashlwfn6BGFprQY85eosjROJl3H1KT8rYXRRQ6LtUQvO/38+9khKGE3UKHZPd+fV7H38pRthdFRDbcKwqSPmjxg4soYSluZqwNKrelxG97rTsI0jmZ8Jo5ca4gOHOBdtjzyHEMLSVA3M4LRmR6OFjVi1+PWoXW0PYTRU47Z2VbxKms+9hj4+sSosYbRTQ6M2whPtXsHVZrZGN+F2akgaDNn10swXAYS7qiHl0ALrICOCONxt7xLWpmoc3uJoHF/UNEwY7dU4vV2V3ezU3Y2vU+vwSLiVGtM8QhGWYbo3qXsFR3j0UkNjRSNreMyOx/dw8S2+Bid8dVMD5cTpWN42wp2c9yzlEkZPNZB7GtQ+dpfPNVUSvjuqofEu8pGM2rOW56UIa0s1sPpT5K406qX/BKykPrY9hNFKDd1zo3jy9VKZRTOOFQm3VGObZqyu1fjaBuRB1fNAXwmjiRoaLkWG7g7YnXfrtodwLzVO8/WQugPI04xcDkwjfPZUY+SjiRIDR0nDr/xMWPqqob4rLduAnXcJo78aZvt5Gn9ZNnKEz55qYNoocPk3mf0tr/xsRriFGhJtj5aimQ/mRw1990hKGE3U+MKEcLEmavwBs1TTKtqcg80AAAAASUVORK5CYII=" alt="Join page QR">
+        <div class="qt"><b>Join the room</b><span>catalyst-2026-320<br>.netlify.app/join.html</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span><b>Questions?</b> Ask an organizer at the help desk.</span>
+    <span><b>Arniko Hack Club</b> · Catalyst 2026 · Saptakoshi Party Palace, Biratnagar</span>
+    <span class="pg">2 / 2</span>
+  </div>
+</section>
+</body>
+</html>
